@@ -23,6 +23,24 @@ Microsoft Edge documents these Developer mode and Load unpacked steps in its [ex
 2. On another ordinary website, open SpoilerGuard and choose **Scan this page**.
 3. Click a covered passage to reveal it. Click again to cover it.
 
+## Datasets (not included)
+
+The datasets are not stored in this repository. Obtain the IMDb and Reddit datasets separately and keep them in the local `data/` directory; `data/` is ignored by Git, so the dataset files will not be uploaded when you push this project.
+
+### IMDb reviews
+
+To retrain the classifier, place the labeled IMDb reviews at `data/archive/IMDB_reviews.json`. The training script expects JSON Lines format (one JSON object per line), with `review_text` and `is_spoiler` fields on each record. Then run:
+
+```bash
+python train_classifier.py
+```
+
+This writes the generated classifier to `model.js`. The checked-in `model.js` already contains a trained model, so the IMDb dataset is only needed if you want to retrain it.
+
+### Reddit comments
+
+Obtain and place the Reddit episode-comment dataset under `data/` as well. The local copy used during development was organized under `data/archive (1)/` with `filtering/` and `matching/` subfolders. That corpus is not currently read by `train_classifier.py` or loaded by the extension; it is retained for future experiments. Its label meaning should be documented and checked before using it for training.
+
 ## Scope of this prototype
 
 - Automatic scanning is enabled on IMDb and Reddit only. Other pages are scanned only after the user presses the extension button.
