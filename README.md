@@ -22,6 +22,7 @@ Microsoft Edge documents these Developer mode and Load unpacked steps in its [ex
 1. Open an IMDb or Reddit page. SpoilerGuard scans those sites automatically and opens an in-page alert when it masks likely spoilers.
 2. On another ordinary website, open SpoilerGuard and choose **Scan this page**.
 3. Click a covered passage to reveal it. Click again to cover it.
+4. Add a work's character names, nicknames, or emoji in the **Character names and aliases** field, separated by commas. A rule based on your list masks a sentence when it also contains a plot signal or a spoiler-related emoji. The local classifier can flag sentences on its own.
 
 ## Datasets (not included)
 
@@ -44,6 +45,7 @@ Obtain and place the Reddit episode-comment dataset under `data/` as well. The l
 ## Scope of this prototype
 
 - Automatic scanning is enabled on IMDb and Reddit only. Other pages are scanned only after the user presses the extension button.
+- Spoiler masking is applied sentence by sentence, so a likely spoiler does not automatically hide the rest of the comment. Sentence detection can be less precise when a site splits one sentence across separate page elements.
 - Page text is analyzed in the current tab; it is not sent to a server.
 - Settings are saved in browser local storage.
 - Detection combines optional user-entered aliases and plot signals with a local classifier trained on a balanced sample of 10,000 IMDb reviews with explicit spoiler labels.
