@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "SpoilerGuard",
+  "version": "0.1.0",
+  "description": "Find and hide possible spoilers in the page you are viewing.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://*.imdb.com/*", "https://*.reddit.com/*"],
+      "js": ["model.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "SpoilerGuard",
+    "default_popup": "popup.html"
+  }
+}

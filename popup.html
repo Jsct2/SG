@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SpoilerGuard</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="mark" aria-hidden="true">SG</div>
+        <div><h1>SpoilerGuard</h1><p>偵測並遮住頁面中可能的劇透</p></div>
+      </header>
+      <label for="work">作品名稱 <span>選填</span></label>
+      <input id="work" type="text" placeholder="留空也可以掃描">
+      <label for="aliases">角色名稱與暱稱 <span>以逗號分隔</span></label>
+      <textarea id="aliases" rows="3" placeholder="例如：Gus Fring, Fried Chicken Man"></textarea>
+      <label for="signals">劇情線索 <span>以逗號分隔</span></label>
+      <textarea id="signals" rows="3" placeholder="例如：dies, killed, dies, funeral"></textarea>
+      <button id="scan" type="button">立即掃描目前頁面</button>
+      <p id="status" role="status">IMDb 和 Reddit 頁面會自動掃描；其他頁面可按上方按鈕。資料只在本機處理。</p>
+      <footer>本機規則偵測 · 可能有誤判或漏判</footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>
