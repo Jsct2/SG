@@ -1,36 +1,136 @@
-const fields = {
-  work: document.querySelector("#work"),
-  aliases: document.querySelector("#aliases"),
-  signals: document.querySelector("#signals")
-};
+const showSelect = document.querySelector("#show");
+const progressRange = document.querySelector("#progress");
+const progressValue = document.querySelector("#progress-value");
+const estimateText = document.querySelector("#estimate");
+const saveButton = document.querySelector("#save-progress");
+const currentButton = document.querySelector("#mark-current");
+const scanButton = document.querySelector("#scan");
 const status = document.querySelector("#status");
+let catalog = { shows: {} };
+let currentTab = null;
+let pageContext = {};
 
-chrome.storage.local.get({ work: "", aliases: "", signals: "" }, (saved) => {
-  for (const [key, field] of Object.entries(fields)) field.value = saved[key];
-});
-
-for (const [key, field] of Object.entries(fields)) {
-  field.addEventListener("input", () => chrome.storage.local.set({ [key]: field.value }));
+async function sendRuntime(message) {
+  return chrome.runtime.sendMessage(message);
 }
 
-document.querySelector("#scan").addEventListener("click", async () => {
-  const work = fields.work.value.trim();
-  const aliases = splitList(fields.aliases.value);
-  const signals = splitList(fields.signals.value);
-  status.textContent = "正在掃描目前頁面…";
+async function initialize() {
   try {
+    catalog = await sendRuntime({ type: "SG_GET_CATALOG" });
+    const shows = Object.entries(catalog.shows || {}).sort((a, b) => a[1].title.localeCompare(b[1].title));
+    showSelect.replaceChildren(new Option("選擇作品…", ""));
+    for (const [id, show] of shows) showSelect.add(new Option(show.title, id));
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.id || !/^https?:/.test(tab.url || "")) throw new Error("請在一般網站分頁使用此功能。");
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["model.js", "content.js"] });
-    const result = await chrome.tabs.sendMessage(tab.id, { type: "SG_SCAN", config: { work: work || "目前頁面", aliases, signals } });
+    currentTab = tab || null;
+    if (currentTab?.id && /^https?:/.test(currentTab.url || "")) {
+      try {
+        await chrome.scripting.executeScript({ target: { tabId: currentTab.id }, files: ["model.js", "progress_guard.js"] });
+        pageContext = await chrome.tabs.sendMessage(currentTab.id, { type: "SG_GET_CONTEXT" });
+      } catch {
+        pageContext = {};
+      }
+    }
+    const saved = await chrome.storage.local.get({ activeShow: "" });
+    const initial = pageContext.showId || saved.activeShow || "";
+    if (initial && catalog.shows[initial]) showSelect.value = initial;
+    await loadShow();
+    if (pageContext.showTitle && pageContext.confidence < 0.2) {
+      estimateText.textContent = "目前線索不足以確定進度。告訴我已看到哪一集，可避免遮住太多或放過後續劇情。";
+    } else if (pageContext.showTitle) {
+      const pos = pageContext.estimate ? "估計看到第 " + pageContext.estimate + " 集" : "尚未累積足夠的觀看線索";
+      estimateText.textContent = "目前頁面辨識為 " + pageContext.showTitle + "；" + pos + "。為避免暴雷，會用較保守的進度保護。";
+    }
+    updateCurrentButton();
+  } catch {
+    status.textContent = "作品資料載入失敗，請重新載入擴充功能。";
+  }
+}
+
+async function loadShow() {
+  const id = showSelect.value;
+  const show = catalog.shows?.[id];
+  if (!show) {
+    progressRange.disabled = true;
+    saveButton.disabled = true;
+    progressRange.max = "0";
+    progressRange.value = "0";
+    progressValue.textContent = "尚未設定";
+    return;
+  }
+  const maxEpisode = Math.max(...show.episodes.map((episode) => episode.number));
+  const saved = await chrome.storage.local.get({ progressByShow: {} });
+  const state = saved.progressByShow?.[id] || { confirmed: 0 };
+  progressRange.max = String(maxEpisode);
+  progressRange.value = String(Math.min(maxEpisode, Number(state.confirmed) || 0));
+  progressRange.disabled = false;
+  saveButton.disabled = false;
+  updateProgressLabel();
+  await chrome.storage.local.set({ activeShow: id });
+  updateCurrentButton();
+}
+
+function updateProgressLabel() {
+  const value = Number(progressRange.value) || 0;
+  progressValue.textContent = value ? "第 " + value + " 集" : "尚未確認";
+}
+
+function updateCurrentButton() {
+  const sameShow = pageContext.showId && pageContext.showId === showSelect.value;
+  currentButton.hidden = !(sameShow && pageContext.episode);
+  if (!currentButton.hidden) currentButton.textContent = "我看過目前這集（第 " + pageContext.episode + " 集）";
+}
+
+showSelect.addEventListener("change", loadShow);
+progressRange.addEventListener("input", updateProgressLabel);
+
+saveButton.addEventListener("click", async () => {
+  const id = showSelect.value;
+  const episode = Number(progressRange.value) || 0;
+  if (!id) return;
+  try {
+    await chrome.tabs.sendMessage(currentTab.id, { type: "SG_SET_PROGRESS", showId: id, episode, replace: true });
+  } catch {
+    const saved = await chrome.storage.local.get({ progressByShow: {} });
+    const progressByShow = saved.progressByShow || {};
+    const state = progressByShow[id] || { events: [] };
+    state.confirmed = episode;
+    state.events = (state.events || []).filter((event) => event.kind !== "confirmed");
+    if (episode) state.events.push({ episode, kind: "confirmed", at: Date.now() });
+    progressByShow[id] = state;
+    await chrome.storage.local.set({ progressByShow, activeShow: id });
+  }
+  status.textContent = episode ? "已更新至第 " + episode + " 集，正在重新掃描。" : "已清除觀看進度。";
+  try {
+    await chrome.tabs.sendMessage(currentTab.id, { type: "SG_SCAN" });
+  } catch {}
+});
+
+currentButton.addEventListener("click", async () => {
+  const id = pageContext.showId;
+  const episode = Number(pageContext.episode) || 0;
+  if (!id || !episode) return;
+  await chrome.tabs.sendMessage(currentTab.id, { type: "SG_SET_PROGRESS", showId: id, episode });
+  showSelect.value = id;
+  await loadShow();
+  progressRange.value = String(episode);
+  updateProgressLabel();
+  status.textContent = "已記錄你看過第 " + episode + " 集。";
+  await chrome.tabs.sendMessage(currentTab.id, { type: "SG_SCAN" }).catch(() => {});
+});
+
+scanButton.addEventListener("click", async () => {
+  if (!currentTab?.id || !/^https?:/.test(currentTab.url || "")) {
+    status.textContent = "請先開啟一般網頁。";
+    return;
+  }
+  try {
+    const result = await chrome.tabs.sendMessage(currentTab.id, { type: "SG_SCAN" });
     status.textContent = result.count
-      ? `完成：找到 ${result.count} 則可能的劇透，已先遮住內容。`
-      : "完成：沒有找到符合目前規則的留言。";
-  } catch (error) {
-    status.textContent = error.message || "無法掃描此頁面，請重新載入後再試。";
+      ? "已遮住 " + result.count + " 則可能涉及後續集數的內容。"
+      : "掃描完成，沒有找到高於保護門檻的劇情線索。";
+  } catch {
+    status.textContent = "此頁尚未啟動掃描器，請重新整理頁面後再試。";
   }
 });
 
-function splitList(value) {
-  return value.split(/[,，\n]/).map((item) => item.trim()).filter(Boolean);
-}
+initialize();

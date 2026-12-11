@@ -1,13 +1,16 @@
 {
   "manifest_version": 3,
   "name": "SpoilerGuard",
-  "version": "0.1.0",
-  "description": "Find and hide possible spoilers in the page you are viewing.",
+  "version": "0.2.0",
+  "description": "Estimate your episode progress and hide plot details from later episodes.",
   "permissions": ["activeTab", "scripting", "storage"],
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": ["https://*.imdb.com/*", "https://*.reddit.com/*"],
-      "js": ["model.js", "content.js"],
+      "js": ["model.js", "progress_guard.js"],
       "run_at": "document_idle"
     }
   ],

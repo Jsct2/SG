@@ -8,9 +8,18 @@ h1 { margin: 0; font-size: 17px; letter-spacing: .1px; }
 header p { margin: 2px 0 0; color: #66716a; font-size: 12px; }
 label { display: block; margin: 13px 0 5px; font-weight: 650; font-size: 12px; }
 label span { color: #778179; font-weight: 400; }
-input, textarea { width: 100%; padding: 9px 10px; border: 1px solid #d7ded8; border-radius: 8px; background: white; color: inherit; font: inherit; resize: vertical; }
-input:focus, textarea:focus { outline: 2px solid #9ecbb4; border-color: #4d8c6d; }
+select { width: 100%; padding: 9px 10px; border: 1px solid #d7ded8; border-radius: 8px; background: white; color: inherit; font: inherit; }
+select:focus, input:focus { outline: 2px solid #9ecbb4; border-color: #4d8c6d; }
+input[type="range"] { width: 100%; accent-color: #28634c; }
+.progress-card { margin-top: 14px; padding: 12px; border: 1px solid #e2e6e1; border-radius: 10px; background: white; }
+.progress-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.progress-head label { margin: 0; }
+.progress-head strong { color: #28634c; font-size: 13px; }
+.progress-card p { margin: 8px 0 0; color: #66716a; font-size: 12px; }
 button { width: 100%; margin-top: 16px; padding: 10px; border: 0; border-radius: 8px; color: white; background: #28634c; font: inherit; font-weight: 650; cursor: pointer; }
 button:hover { background: #1e503d; }
+button:disabled { opacity: .45; cursor: default; }
+button.secondary { margin-top: 8px; color: #28634c; background: #e9f0eb; }
+button.secondary:hover { background: #dce9df; }
 #status { min-height: 34px; margin: 10px 0 0; color: #526058; font-size: 12px; }
 footer { padding-top: 10px; border-top: 1px solid #e1e6e1; color: #78827b; font-size: 11px; }

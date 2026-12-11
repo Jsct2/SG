@@ -4,7 +4,6 @@
 
   const MARK = "data-spoilerguard";
   const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "INPUT", "BUTTON", "SVG", "PATH"]);
-  let autoObserver = null;
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message?.type !== "SG_SCAN") return;
@@ -14,129 +13,57 @@
   });
 
   function scan(config) {
-    const resumeObserver = Boolean(autoObserver);
-    autoObserver?.disconnect();
-    clearMarks();
-    const aliases = (config.aliases || []).map(makeTerm).filter(Boolean);
-    const signals = (config.signals || []).map(makeTerm).filter(Boolean);
-    const model = globalThis.SG_MODEL;
-    const selector = "article, li, blockquote, [role='article'], [role='listitem'], p, .comment, .comment-body, .message, .review";
-    const candidates = new Set();
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-      acceptNode(textNode) {
-        const parent = textNode.parentElement;
-        const text = textNode.nodeValue || "";
-        if (!parent || SKIP.has(parent.tagName) || parent.closest(`[${MARK}], script, style, noscript, textarea, input, button, [contenteditable="true"], [data-sg-ui]`)) return NodeFilter.FILTER_REJECT;
-        if (!normalize(text) || text.length > 5000) return NodeFilter.FILTER_REJECT;
-        return NodeFilter.FILTER_ACCEPT;
-      }
-    });
-    while (walker.nextNode()) {
-      const element = walker.currentNode.parentElement;
-      const block = element.closest(selector) || element;
-      if (block !== document.body) candidates.add(block);
-    }
-
-    let count = 0;
-    const roots = [...candidates].filter((node) =>
-      ![...candidates].some((other) => other !== node && node.contains(other))
-    );
-    for (const node of roots) {
-      if (node.closest("header, nav, footer, aside")) continue;
-      const textWalker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, {
-        acceptNode(textNode) {
-          const parent = textNode.parentElement;
-          return parent && !SKIP.has(parent.tagName) && !parent.closest(`[${MARK}], [contenteditable="true"]`)
-            ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
-        }
-      });
-      const textNodes = [];
-      while (textWalker.nextNode()) textNodes.push(textWalker.currentNode);
-
-      const pieces = [];
-      let fullText = "";
-      for (const textNode of textNodes) {
-        const value = textNode.nodeValue || "";
-        pieces.push({ node: textNode, start: fullText.length, end: fullText.length + value.length });
-        fullText += value;
-      }
-      const sentences = splitSentences(fullText);
-      for (let index = sentences.length - 1; index >= 0; index--) {
-        const sentence = sentences[index];
-        const content = sentence.text.trim();
-        if (!content) continue;
-        const foundAliases = aliases.filter((term) => matchesTerm(content, term));
-        const foundSignals = signals.filter((term) => matchesTerm(content, term));
-        const hasSpoilerEmoji = /[💀☠️⚰️🪦🔪]/u.test(content);
-        const ruleMatch = foundAliases.length > 0 && (foundSignals.length > 0 || hasSpoilerEmoji);
-        const confidence = model && content.length >= 25 ? predict(content, model) : 0;
-        if (!ruleMatch && confidence < (model?.threshold ?? 1)) continue;
-
-        const sentenceId = String(count + 1);
-        const reason = ruleMatch
-          ? "角色線索：「" + foundAliases.slice(0, 3).map((term) => term.raw).join("、") + "」；劇情線索：「" + (foundSignals.slice(0, 3).map((term) => term.raw).join("、") || "emoji") + "」"
-          : "留言模型判定可能劇透 (" + Math.round(confidence * 100) + "%)";
-        const firstPieceIndex = pieces.findIndex((piece) => piece.start < sentence.end && piece.end > sentence.start);
-        for (let pieceIndex = pieces.length - 1; pieceIndex >= 0; pieceIndex--) {
-          const piece = pieces[pieceIndex];
-          const start = Math.max(sentence.start, piece.start) - piece.start;
-          const end = Math.min(sentence.end, piece.end) - piece.start;
-          if (start >= end) continue;
-          const selected = piece.node.splitText(end);
-          const markedText = piece.node.splitText(start);
-          const span = document.createElement("span");
-          span.setAttribute(MARK, "true");
-          span.setAttribute("data-sg-work", config.work || "目前頁面");
-          span.setAttribute("data-sg-sentence", sentenceId);
-          if (pieceIndex === firstPieceIndex) span.setAttribute("data-sg-first", "true");
-          span.setAttribute("data-sg-reason", reason);
-          span.className = "sg-spoiler";
-          span.title = "SpoilerGuard：點擊以顯示這句可能的劇透";
-          span.textContent = markedText.nodeValue;
-          selected.parentNode.replaceChild(span, markedText);
-        }
-        count++;
-      }
-    }
-    if (resumeObserver) autoObserver.observe(document.body, { childList: true, subtree: true });
-    return count;
-  }
-
-  function clearMarks() {
     document.querySelectorAll(`[${MARK}]`).forEach((node) => {
-      if (node.tagName === "SPAN" && node.parentNode) {
-        node.replaceWith(...node.childNodes);
-        return;
-      }
-      node.classList.remove("sg-spoiler", "sg-revealed");
+      node.classList.remove("sg-spoiler");
       node.removeAttribute(MARK);
       node.removeAttribute("data-sg-work");
       node.removeAttribute("data-sg-reason");
       node.removeAttribute("title");
     });
-  }
 
-  function splitSentences(text) {
-    if (typeof Intl.Segmenter === "function") {
-      const segmenter = new Intl.Segmenter(undefined, { granularity: "sentence" });
-      return [...segmenter.segment(text)].map(({ segment, index }) => ({ text: segment, start: index, end: index + segment.length }));
+    const aliases = config.aliases.map(normalize).filter(Boolean);
+    const signals = config.signals.map(normalize).filter(Boolean);
+    const model = globalThis.SG_MODEL;
+
+    const candidates = new Set();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const parent = node.parentElement;
+        if (!parent || SKIP.has(parent.tagName) || parent.closest(`[${MARK}], script, style, noscript, textarea, input, button, [contenteditable="true"]`)) return NodeFilter.FILTER_REJECT;
+        const text = normalize(node.nodeValue || "");
+        if (!text || text.length > 5000) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    while (walker.nextNode()) {
+      const element = walker.currentNode.parentElement;
+      const block = element.closest("article, li, blockquote, [role='article'], [role='listitem'], p, .comment, .comment-body, .message, .review") || element;
+      if (block !== document.body) candidates.add(block);
     }
-    const parts = [];
-    const pattern = /[^.!?。！？\n]+(?:[.!?。！？]+|\n+|$)/gu;
-    for (const match of text.matchAll(pattern)) parts.push({ text: match[0], start: match.index, end: match.index + match[0].length });
-    return parts;
-  }
 
-  function makeTerm(value) {
-    const raw = String(value).trim();
-    return raw ? { raw, normalized: normalize(raw) } : null;
-  }
-
-  function matchesTerm(text, term) {
-    if (term.normalized && containsTerm(normalize(text), term.normalized)) return true;
-    if (!/\p{Extended_Pictographic}/u.test(term.raw)) return false;
-    const emojiKey = (value) => value.replace(/[\uFE0E\uFE0F]/g, "");
-    return emojiKey(text).includes(emojiKey(term.raw));
+    let count = 0;
+    for (const node of candidates) {
+      if (node.closest("header, nav, footer, aside")) continue;
+      const text = normalize(node.innerText || node.textContent || "");
+      if (text.length < 45 || text.length > 5000) continue;
+      const foundAliases = aliases.filter((term) => containsTerm(text, term));
+      const foundSignals = signals.filter((term) => containsTerm(text, term));
+      const emojiHint = /[⚰️💀☠️😭🪦🔪]/u.test(node.innerText || "");
+      const confidence = model ? predict(text, model) : 0;
+      const ruleMatch = foundAliases.length > 0 && (foundSignals.length > 0 || emojiHint);
+      if (ruleMatch || confidence >= (model?.threshold ?? 1)) {
+        node.setAttribute(MARK, "true");
+        node.setAttribute("data-sg-work", config.work);
+        node.setAttribute("data-sg-reason", `角色線索：${foundAliases.slice(0, 3).join("、")}；劇情線索：${foundSignals.slice(0, 3).join("、") || "emoji"}`);
+        node.setAttribute("data-sg-reason", ruleMatch
+          ? "角色線索：" + foundAliases.slice(0, 3).join("、") + "；劇情線索：" + (foundSignals.slice(0, 3).join("、") || "emoji")
+          : "留言模型判定可能劇透 (" + Math.round(confidence * 100) + "%)");
+        node.classList.add("sg-spoiler");
+        node.title = "SpoilerGuard：點擊以顯示可能的劇透";
+        count++;
+      }
+    }
+    return count;
   }
 
   function normalize(value) {
@@ -177,19 +104,15 @@
 
   document.addEventListener("click", (event) => {
     const target = event.target.closest(`[${MARK}]`);
-    if (target) {
-      const sentenceId = target.getAttribute("data-sg-sentence");
-      document.querySelectorAll(`[${MARK}][data-sg-sentence="${sentenceId}"]`).forEach((piece) => {
-        piece.classList.toggle("sg-revealed", !target.classList.contains("sg-revealed"));
-      });
-    }
+    if (target) target.classList.toggle("sg-revealed");
   });
 
   const style = document.createElement("style");
   style.textContent = `
-    [${MARK}].sg-spoiler:not(.sg-revealed) { color: transparent !important; text-shadow: 0 0 9px rgba(20, 27, 23, .9) !important; background: #29342e !important; border-radius: 5px !important; cursor: pointer !important; user-select: none !important; -webkit-box-decoration-break: clone !important; box-decoration-break: clone !important; }
+    [${MARK}].sg-spoiler:not(.sg-revealed) { position: relative !important; color: transparent !important; text-shadow: 0 0 9px rgba(20, 27, 23, .9) !important; background: #29342e !important; border-radius: 5px !important; cursor: pointer !important; user-select: none !important; }
+    [${MARK}].sg-spoiler:not(.sg-revealed)::after { content: "可能的劇透 · 點擊顯示"; position: absolute; inset: 0; display: grid; place-items: center; color: white; text-shadow: none; font: 12px/1.2 sans-serif; white-space: nowrap; overflow: hidden; border-radius: inherit; }
     [${MARK}].sg-revealed { outline: 2px solid #739b82 !important; }
-    [${MARK}][data-sg-first="true"].sg-revealed::before { content: "SpoilerGuard · " attr(data-sg-reason) " — "; color: #315c43; font: 11px/1.4 sans-serif; }
+    [${MARK}].sg-revealed::before { content: "SpoilerGuard · " attr(data-sg-reason); display: block; color: #315c43; font: 11px/1.4 sans-serif; }
   `;
   document.documentElement.append(style);
 
@@ -197,7 +120,7 @@
     let host = document.querySelector("#sg-spoiler-alert");
     if (host) {
       const label = host.shadowRoot.querySelector(".count");
-      if (label) label.textContent = count + " 句可能含有劇透，已先遮住句子。";
+      if (label) label.textContent = count + " 則留言可能含有劇透，已先遮住內容。";
       return;
     }
     host = document.createElement("div");
@@ -208,7 +131,7 @@
       "<style>:host{all:initial}.backdrop{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:start center;padding:10vh 16px 16px;background:rgba(14,25,19,.42);font:14px/1.5 system-ui,sans-serif}.card{width:min(390px,calc(100vw - 32px));padding:22px;border-radius:16px;background:#fff;color:#202722;box-shadow:0 18px 60px rgba(0,0,0,.28)}h2{margin:0 0 8px;font-size:18px}p{margin:0 0 18px;color:#526058}button{border:0;border-radius:8px;padding:9px 14px;background:#28634c;color:white;font:inherit;font-weight:650;cursor:pointer}</style>",
       "<div class='backdrop' role='dialog' aria-modal='true'><section class='card'><h2>SpoilerGuard 發現疑似劇透</h2><p class='count'></p><button type='button'>查看已遮住的留言</button></section></div>"
     ].join("");
-    shadow.querySelector(".count").textContent = count + " 句可能含有劇透，已先遮住句子。";
+    shadow.querySelector(".count").textContent = count + " 則留言可能含有劇透，已先遮住內容。";
     shadow.querySelector("button").addEventListener("click", () => host.remove());
     document.documentElement.append(host);
   }
@@ -231,18 +154,18 @@
     };
     scanAndNotify();
     let timer;
-    autoObserver = new MutationObserver((records) => {
+    const observer = new MutationObserver((records) => {
       const pageChanged = records.some((record) =>
         [...record.addedNodes].some((node) =>
           node.nodeType === Node.TEXT_NODE ||
-          (node.nodeType === Node.ELEMENT_NODE && !node.closest(`[data-sg-ui], [${MARK}]`) && node.tagName !== "STYLE")
+          (node.nodeType === Node.ELEMENT_NODE && !node.closest("[data-sg-ui]") && node.tagName !== "STYLE")
         )
       );
       if (!pageChanged) return;
       clearTimeout(timer);
       timer = setTimeout(scanAndNotify, 900);
     });
-    autoObserver.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true, subtree: true });
   }
 
   function splitList(value) {

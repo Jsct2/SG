@@ -1,54 +1,37 @@
 # SpoilerGuard
 
-SpoilerGuard is a local-first Chromium extension prototype for finding and hiding possible spoilers on the page you are viewing. The same unpacked extension folder works in Chrome and Microsoft Edge.
+SpoilerGuard estimates which episode you have likely seen, compares page text with later episode summaries, and hides passages that look like future plot details. Episode analysis and progress data stay in the browser.
 
-## Load it in Chrome
-
-1. Open `chrome://extensions`.
-2. Turn on **Developer mode**.
-3. Choose **Load unpacked** and select this folder.
-
-## Load it in Microsoft Edge
+## Install in Edge
 
 1. Open edge://extensions.
-2. Turn on **Developer mode**.
-3. Choose **Load unpacked** and select this folder.
-4. If it is already loaded, click its reload icon after updating files.
+2. Enable Developer mode.
+3. Choose Load unpacked and select this folder.
+4. After code changes, use the extension reload icon and refresh the open page.
 
-Microsoft Edge documents these Developer mode and Load unpacked steps in its [extension sideloading guide](https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/getting-started/extension-sideloading).
+## How progress works
 
-## Use the extension
+- The extension recognizes works from page titles, headings, and URLs.
+- A prior favors older episodes as more likely to have been watched. Reading an episode-specific page for 20 seconds adds a weaker browsing signal to the local Bayesian estimate.
+- The popup lets you choose a catalog work and set your confirmed episode. On a recognized episode page, you can mark that episode as watched directly.
+- The spoiler score compares how likely a passage's terms are under summaries after your conservative progress estimate versus summaries up to that point.
+- The extension masks likely future plot details. Click a mask to reveal it. If you confirm that you have seen a flagged episode, progress is updated and the page is rescanned.
 
-1. Open an IMDb or Reddit page. SpoilerGuard scans those sites automatically and opens an in-page alert when it masks likely spoilers.
-2. On another ordinary website, open SpoilerGuard and choose **Scan this page**.
-3. Click a covered passage to reveal it. Click again to cover it.
-4. Add a work's character names, nicknames, or emoji in the **Character names and aliases** field, separated by commas. A rule based on your list masks a sentence when it also contains a plot signal or a spoiler-related emoji. The local classifier can flag sentences on its own.
+## Current scope
 
-## Datasets (not included)
+- The episode-summary catalog includes 13 works and 496 episode summaries from the supplied Reddit dataset.
+- Automatic scanning is enabled on IMDb and Reddit. The episode-aware model works only for works found in the bundled catalog.
+- On pages without a catalog match, a general IMDb review classifier is used as a fallback.
+- Page layouts and wording affect detection. The progress estimate and spoiler score are hints, not guarantees.
 
-The datasets are not stored in this repository. Obtain the IMDb and Reddit datasets separately and keep them in the local `data/` directory; `data/` is ignored by Git, so the dataset files will not be uploaded when you push this project.
+## Rebuild local data
 
-### IMDb reviews
+The extension loads episode_catalog.json. To regenerate it from the supplied source data, keep the original dataset at data/archive (1)/matching/handlabeled_only/summaries.json and run:
 
-To retrain the classifier, place the labeled IMDb reviews at `data/archive/IMDB_reviews.json`. The training script expects JSON Lines format (one JSON object per line), with `review_text` and `is_spoiler` fields on each record. Then run:
+    python build_catalog.py
 
-```bash
-python train_classifier.py
-```
+The dataset files themselves are not needed after the catalog has been generated.
 
-This writes the generated classifier to `model.js`. The checked-in `model.js` already contains a trained model, so the IMDb dataset is only needed if you want to retrain it.
+The fallback text classifier can be rebuilt from data/archive/IMDB_reviews.json by running:
 
-### Reddit comments
-
-Obtain and place the Reddit episode-comment dataset under `data/` as well. The local copy used during development was organized under `data/archive (1)/` with `filtering/` and `matching/` subfolders. That corpus is not currently read by `train_classifier.py` or loaded by the extension; it is retained for future experiments. Its label meaning should be documented and checked before using it for training.
-
-## Scope of this prototype
-
-- Automatic scanning is enabled on IMDb and Reddit only. Other pages are scanned only after the user presses the extension button.
-- Spoiler masking is applied sentence by sentence, so a likely spoiler does not automatically hide the rest of the comment. Sentence detection can be less precise when a site splits one sentence across separate page elements.
-- Page text is analyzed in the current tab; it is not sent to a server.
-- Settings are saved in browser local storage.
-- Detection combines optional user-entered aliases and plot signals with a local classifier trained on a balanced sample of 10,000 IMDb reviews with explicit spoiler labels.
-- IMDb reviews are longer than typical social comments, so accuracy on comments is unknown. The separate episode-comment corpus covers eight series but its label direction still needs documentation before it is used for training.
-- Rebuild the classifier by running python train_classifier.py.
-- Page layouts vary. Some sites may need a site-specific comment parser, and local rules can miss spoilers or flag unrelated text.
+    python train_classifier.py

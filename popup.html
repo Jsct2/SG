@@ -10,17 +10,23 @@
     <main>
       <header>
         <div class="mark" aria-hidden="true">SG</div>
-        <div><h1>SpoilerGuard</h1><p>偵測並遮住頁面中可能的劇透</p></div>
+        <div><h1>SpoilerGuard</h1><p>依照你的觀看進度遮住後續劇情</p></div>
       </header>
-      <label for="work">作品名稱 <span>選填</span></label>
-      <input id="work" type="text" placeholder="留空也可以掃描">
-      <label for="aliases">角色名稱、暱稱或 emoji <span>以逗號分隔</span></label>
-      <textarea id="aliases" rows="3" placeholder="例如：Gus Fring, Fried Chicken Man, Heisenberg, 💀"></textarea>
-      <label for="signals">劇情線索 <span>以逗號分隔</span></label>
-      <textarea id="signals" rows="3" placeholder="例如：dies, killed, dies, funeral"></textarea>
-      <button id="scan" type="button">立即掃描目前頁面</button>
-      <p id="status" role="status">IMDb 和 Reddit 頁面會自動掃描；其他頁面可按上方按鈕。資料只在本機處理。</p>
-      <footer>本機規則偵測 · 可能有誤判或漏判</footer>
+      <label for="show">作品</label>
+      <select id="show"><option value="">載入作品資料中…</option></select>
+      <section class="progress-card">
+        <div class="progress-head">
+          <label for="progress">我看到第幾集？</label>
+          <strong id="progress-value">尚未設定</strong>
+        </div>
+        <input id="progress" type="range" min="0" max="0" value="0" disabled>
+        <p id="estimate">擴充功能會參考作品資料和瀏覽線索估計進度，並優先保護後續集數。</p>
+        <button id="save-progress" type="button" disabled>更新觀看進度</button>
+        <button id="mark-current" class="secondary" type="button" hidden>我看過目前這集</button>
+      </section>
+      <button id="scan" type="button">掃描目前頁面</button>
+      <p id="status" role="status">支援作品會自動辨識；進度只存在這台裝置。</p>
+      <footer>只在 IMDb 和 Reddit 自動掃描 · 劇情比對在本機完成</footer>
     </main>
     <script src="popup.js"></script>
   </body>
