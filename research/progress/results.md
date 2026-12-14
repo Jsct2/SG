@@ -11,13 +11,13 @@ Recall and false-positive rate use each scorer's own decision rule. AUC is thres
 
 ## A. Wikipedia model, Reddit summary sentences
 
-21 show × progress points; shows with both sources (7). Models are built from Wikipedia summaries; test sentences are up to 25 per episode from the Reddit summaries of the same episodes. Nothing is held out.
+30 show × progress points; shows with both sources (10). Models are built from Wikipedia summaries; test sentences are up to 25 per episode from the Reddit summaries of the same episodes. Nothing is held out.
 
 | Variant | Mean AUC | Mean recall | Mean false-positive rate |
 |---|---:|---:|---:|
-| 0.2.0 scorer, Wikipedia summaries | 0.787 | 0.50 | 0.14 |
-| Core, Wikipedia summaries | 0.788 | 0.50 | 0.13 |
-| Core, Wikipedia summaries + nicknames | 0.789 | 0.52 | 0.13 |
+| 0.2.0 scorer, Wikipedia summaries | 0.777 | 0.54 | 0.18 |
+| Core, Wikipedia summaries | 0.783 | 0.48 | 0.12 |
+| Core, Wikipedia summaries + nicknames | 0.784 | 0.48 | 0.12 |
 
 <details><summary>AUC per show and progress point</summary>
 
@@ -32,15 +32,24 @@ Recall and false-positive rate use each scorer's own decision rule. AUC is thres
 | breaking_bad | 47 | 429 (309) | 0.765 | 0.738 | 0.742 |
 | breaking_bad | 52 | 429 (209) | 0.707 | 0.704 | 0.707 |
 | breaking_bad | 57 | 429 (110) | 0.711 | 0.717 | 0.715 |
-| demon_slayer_kimetsu_no_yaiba | 10 | 793 (589) | 0.846 | 0.843 | 0.845 |
-| demon_slayer_kimetsu_no_yaiba | 19 | 793 (401) | 0.791 | 0.803 | 0.805 |
-| demon_slayer_kimetsu_no_yaiba | 35 | 793 (199) | 0.857 | 0.847 | 0.849 |
+| demon_slayer_kimetsu_no_yaiba | 10 | 793 (589) | 0.820 | 0.823 | 0.827 |
+| demon_slayer_kimetsu_no_yaiba | 19 | 793 (401) | 0.765 | 0.775 | 0.778 |
+| demon_slayer_kimetsu_no_yaiba | 35 | 793 (199) | 0.805 | 0.779 | 0.780 |
+| dr_stone | 8 | 553 (407) | 0.832 | 0.822 | 0.822 |
+| dr_stone | 15 | 553 (277) | 0.773 | 0.806 | 0.806 |
+| dr_stone | 22 | 553 (141) | 0.746 | 0.780 | 0.780 |
 | game_of_thrones | 26 | 1359 (1034) | 0.736 | 0.719 | 0.712 |
 | game_of_thrones | 42 | 1359 (677) | 0.773 | 0.765 | 0.765 |
 | game_of_thrones | 57 | 1359 (347) | 0.756 | 0.761 | 0.761 |
+| mob_psycho_100 | 6 | 453 (340) | 0.711 | 0.753 | 0.753 |
+| mob_psycho_100 | 12 | 453 (218) | 0.817 | 0.840 | 0.840 |
+| mob_psycho_100 | 18 | 453 (108) | 0.839 | 0.849 | 0.849 |
 | my_hero_academia | 49 | 1910 (1434) | 0.783 | 0.804 | 0.804 |
 | my_hero_academia | 72 | 1910 (955) | 0.781 | 0.799 | 0.799 |
 | my_hero_academia | 95 | 1910 (466) | 0.820 | 0.829 | 0.829 |
+| spy_x_family | 4 | 321 (234) | 0.724 | 0.718 | 0.718 |
+| spy_x_family | 8 | 321 (158) | 0.698 | 0.718 | 0.718 |
+| spy_x_family | 11 | 321 (93) | 0.751 | 0.777 | 0.777 |
 | stranger_things | 9 | 668 (487) | 0.793 | 0.797 | 0.803 |
 | stranger_things | 17 | 668 (326) | 0.798 | 0.812 | 0.822 |
 | stranger_things | 25 | 668 (175) | 0.789 | 0.826 | 0.845 |
@@ -112,26 +121,26 @@ Rows whose show has summaries on both sides of the cutoff: Core, Reddit summarie
 |---|---|---:|---:|
 | 0.2.0 scorer, Reddit summaries | 0.424 [0.28, 0.56] | 7/24 | 13/48 |
 | Core, Reddit summaries | 0.451 [0.32, 0.59] | 6/24 | 12/48 |
-| Core, Reddit + Wikipedia | 0.506 [0.37, 0.65] | 6/24 | 11/48 |
-| Core, Reddit + Wikipedia + nicknames | 0.469 [0.33, 0.60] | 6/24 | 10/48 |
+| Core, Reddit + Wikipedia | 0.505 [0.37, 0.65] | 6/24 | 11/48 |
+| Core, Reddit + Wikipedia + nicknames | 0.467 [0.33, 0.60] | 6/24 | 10/48 |
 | Reddit-only logistic regression (RQ1, ignores progress) | 0.796 [0.68, 0.90] | – | – |
-| Core, Reddit + Wikipedia + nicknames + Reddit classifier (rank average) | 0.668 [0.54, 0.79] | – | – |
+| Core, Reddit + Wikipedia + nicknames + Reddit classifier (rank average) | 0.667 [0.54, 0.79] | – | – |
 
 Mean rank percentile by challenge type (higher = scored as more spoiler-like):
 
 | Challenge type | Label | 0.2.0 scorer, Reddit summaries | Core, Reddit summaries | Core, Reddit + Wikipedia | Core, Reddit + Wikipedia + nicknames |
 |---|---|---:|---:|---:|---:|
-| emoji_indirect | spoiler (n=5) | 0.63 | 0.54 | 0.59 | 0.57 |
+| emoji_indirect | spoiler (n=5) | 0.63 | 0.54 | 0.59 | 0.58 |
 | indirect_reference | spoiler (n=9) | 0.44 | 0.46 | 0.49 | 0.48 |
-| nickname_emoji | spoiler (n=2) | 0.39 | 0.46 | 0.51 | 0.56 |
+| nickname_emoji | spoiler (n=2) | 0.39 | 0.46 | 0.49 | 0.52 |
 | nickname_indirect | spoiler (n=7) | 0.33 | 0.40 | 0.44 | 0.36 |
 | quote_indirect | spoiler (n=1) | 0.52 | 0.55 | 0.68 | 0.69 |
-| alias_decoy | safe (n=3) | 0.79 | 0.84 | 0.72 | 0.62 |
+| alias_decoy | safe (n=3) | 0.79 | 0.84 | 0.71 | 0.62 |
 | character_mention | safe (n=17) | 0.45 | 0.43 | 0.44 | 0.46 |
-| emoji_decoy | safe (n=7) | 0.46 | 0.49 | 0.51 | 0.52 |
-| hard_negative | safe (n=4) | 0.67 | 0.72 | 0.75 | 0.75 |
-| nickname_emoji | safe (n=5) | 0.45 | 0.42 | 0.38 | 0.48 |
-| nickname_indirect | safe (n=1) | 0.86 | 0.96 | 0.94 | 0.97 |
+| emoji_decoy | safe (n=7) | 0.46 | 0.49 | 0.51 | 0.51 |
+| hard_negative | safe (n=4) | 0.67 | 0.72 | 0.74 | 0.75 |
+| nickname_emoji | safe (n=5) | 0.45 | 0.42 | 0.39 | 0.48 |
+| nickname_indirect | safe (n=1) | 0.86 | 0.96 | 0.99 | 0.99 |
 | speculation | safe (n=11) | 0.57 | 0.51 | 0.45 | 0.45 |
 
 ## Caveats

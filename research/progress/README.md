@@ -22,7 +22,9 @@ Run `node research/progress/evaluate.mjs`. It compares the 0.2.0 scorer and the 
 
 Methodology note: in leave-one-out, removing the held-out episode shrinks only the side it belongs to (past or future). Any score that depends on those lengths then learns which side the sentence came from. That inflated the 0.2.0 scorer from 0.65 to 0.75 AUC in an early run. `evaluate.mjs` now keeps the lengths at full size.
 
-Main results (see `results.md` for details): A: core 0.788 vs 0.2.0 0.787 AUC. B: core 0.686 vs 0.648 AUC, with false-positive rate 0.10 vs 0.23. C: every summary-based scorer is near chance (0.42–0.51). The progress-agnostic Reddit classifier from RQ1 reaches 0.80, so implicit spoilers need more than vocabulary overlap with summaries.
+Main results (see `results.md` for details): A: core 0.783 vs 0.2.0 0.777 AUC. B: core 0.686 vs 0.648 AUC, with false-positive rate 0.10 vs 0.23. C: every summary-based scorer is near chance (0.42–0.51). The progress-agnostic Reddit classifier from RQ1 reaches 0.80, so implicit spoilers need more than vocabulary overlap with summaries.
+
+The extension now uses this score as F, one of the two factors of the decision rule trained on real Reddit data (`research/real/README.md`). The calibrated threshold in item 3 is used only when `spoiler_model.js` is missing.
 
 ## Original prototype (`progress_lm.js`, `wikipedia_experiment.js`)
 

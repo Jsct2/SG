@@ -7,7 +7,7 @@ This script fills the gaps from Wikipedia's episode tables.
 Output: sources/wikipedia_episode_summaries.json
 Text is from Wikipedia, licensed CC BY-SA 4.0; the output records each source page for attribution.
 
-Usage: python scripts/fetch_wikipedia_summaries.py
+Usage: python scripts/fetch_wikipedia_summaries.py [--only show,show]   (--only refreshes some shows, keeps the rest)
 """
 import json, re, time, urllib.error, urllib.parse, urllib.request
 from html.parser import HTMLParser
@@ -26,7 +26,13 @@ PAGES = {
     "attack_on_titan": [f"Attack on Titan season {n}" for n in range(1, 5)],
     "my_hero_academia": [f"My Hero Academia season {n}" for n in range(1, 8)],
     "demon_slayer_kimetsu_no_yaiba": ["Demon Slayer: Kimetsu no Yaiba season 1",
-                                      "Demon Slayer: Kimetsu no Yaiba – Mugen Train Arc"],
+                                      "Demon Slayer: Kimetsu no Yaiba – Mugen Train Arc",
+                                      "Demon Slayer: Kimetsu no Yaiba – Swordsmith Village Arc",
+                                      "Demon Slayer: Kimetsu no Yaiba – Hashira Training Arc"],
+    "mob_psycho_100": ["List of Mob Psycho 100 episodes"],
+    "spy_x_family": ["Spy × Family season 1", "Spy × Family season 2"],
+    "dr_stone": ["Dr. Stone season 1", "Dr. Stone season 2"],
+    "kaguya_sama_love_is_war": ["Kaguya-sama: Love Is War season 1"],
 }
 
 
@@ -100,8 +106,11 @@ def fetch(title):
 
 
 def main():
-    shows = {}
+    import sys
+    only = set(sys.argv[sys.argv.index("--only") + 1].split(",")) if "--only" in sys.argv else None
+    shows = json.loads(OUTPUT.read_text(encoding="utf-8"))["shows"] if only and OUTPUT.exists() else {}
     for show, titles in PAGES.items():
+        if only and show not in only: continue
         episodes, sources = {}, []
         for season, title in enumerate(titles, 1):
             page = fetch(title)

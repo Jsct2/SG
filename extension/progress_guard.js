@@ -172,13 +172,42 @@
     return { ok: true, episode };
   }
 
-  // Language-model index for one show, built once per page from every summary source in the catalog.
+  // Language-model index for one show, built once per page from the episode summaries.
   function showIndex(showId, show) {
     if (!indexCache.has(showId)) {
       const episodes = show.episodes.map((e) => ({ number: e.number, text: Core.episodeText(e) }));
       indexCache.set(showId, Core.buildIndex(episodes, { aliases: show.nicknames || {} }));
     }
     return indexCache.get(showId);
+  }
+
+  // Decision rule (research/REPORT.md, research/real/results.md):
+  //   known show   : P = sigma(a0 + a1*T(s)) * sigma(c0 + c1*F(s, tau))   "is it about the story?" x "is that story after tau?"
+  //   unknown show : P = sigma(a0 + a1*T(s))                                only the first question can be asked
+  // T = spoiler-language score (Naive Bayes, learned from Reddit spoiler tags), F = future-vs-past score from the summaries.
+  // Without spoiler_model.js it falls back to the calibrated-threshold rule and the IMDb classifier.
+  function judge(text, showId, show, progress) {
+    const M = globalThis.SG_SPOILER_MODEL;
+    if (show) {
+      const index = showIndex(showId, show);
+      if (M) {
+        const T = Core.languageScore(text, M.weights);
+        const F = Core.spoil(text, index, progress).score;
+        const p = Core.spoilerProbability(T, F, M);
+        return p > M.threshold ? { episode: Core.likelyEpisode(text, index, progress), score: p } : null;
+      }
+      const verdict = Core.assess(text, index, progress);
+      return verdict?.spoiler ? { episode: verdict.episode, score: verdict.score } : null;
+    }
+    if (M) {
+      const p = Core.spoilerProbability(Core.languageScore(text, M.weights), null, M);
+      return p > M.textOnlyThreshold ? { episode: 0, score: p } : null;
+    }
+    if (globalThis.SG_MODEL) {
+      const probability = predict(text, globalThis.SG_MODEL);
+      return probability >= globalThis.SG_MODEL.threshold ? { episode: 0, score: probability } : null;
+    }
+    return null;
   }
 
   function collectCandidates(root, candidates) {
@@ -218,14 +247,7 @@
       if (node.closest("header, nav, footer, aside")) continue;
       const text = String(node.innerText || node.textContent || "").trim();
       if (text.length < 45 || text.length > 5000) continue;
-      let result = null;
-      if (show) {
-        const verdict = Core.assess(text, showIndex(context.showId, show), progress);
-        if (verdict?.spoiler) result = { episode: verdict.episode, similarity: verdict.score, novelty: verdict.score };
-      } else if (globalThis.SG_MODEL) {
-        const probability = predict(text, globalThis.SG_MODEL);
-        if (probability >= globalThis.SG_MODEL.threshold) result = { episode: 0, similarity: probability, novelty: probability };
-      }
+      const result = judge(text, context.showId, show, progress);
       if (!result) continue;
       node.setAttribute(MARK, "true");
       node.setAttribute("data-sg-episode", String(result.episode));
@@ -233,7 +255,7 @@
         ? "可能涉及 " + context.showTitle + " 第 " + result.episode + " 集以後的劇情"
         : "模型判定可能含劇透");
       node.classList.add("sg-spoiler");
-      hits.push({ node, episode: result.episode, score: result.novelty });
+      hits.push({ node, episode: result.episode, score: result.score });
     }
     lastResults = hits;
     if (hits.length) showAlert(hits, context);

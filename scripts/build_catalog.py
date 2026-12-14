@@ -53,7 +53,7 @@ SEASONS = {
     "kaguya_sama_love_is_war": [12, 12, 13],
     "legend_of_korra": [12, 14, 13, 13],
     "mob_psycho_100": [12, 13, 12],
-    "spy_x_family": [12, 13],
+    "spy_x_family": [25, 12],
 }
 
 
@@ -73,6 +73,11 @@ def load_reddit():
     return out, "existing catalog (raw Reddit dataset not present)"
 
 
+def wiki_complete(show):
+    numbers = [e["number"] for e in (show or {}).get("episodes", [])]
+    return bool(numbers) and numbers == list(range(1, len(numbers) + 1))
+
+
 def main():
     reddit, reddit_source = load_reddit()
     wiki = json.loads(WIKIPEDIA.read_text(encoding="utf-8"))["shows"] if WIKIPEDIA.exists() else {}
@@ -90,7 +95,8 @@ def main():
         shows[slug] = {
             "title": NAMES.get(slug, slug.replace("_", " ").title()),
             "aliases": sorted({slug.replace("_", " "), slug.replace("_", ""), *SHOW_ALIASES.get(slug, [])}),
-            "seasons": [wiki_seasons[s] for s in sorted(wiki_seasons)] or SEASONS.get(slug, []),
+            # Wikipedia season sizes only when its episode list has no gaps; otherwise the table above.
+            "seasons": SEASONS.get(slug) if slug in SEASONS or not wiki_complete(wiki.get(slug)) else [wiki_seasons[s] for s in sorted(wiki_seasons)],
             "nicknames": nicknames.get(slug, {}),
             "episodes": [episodes[n] for n in sorted(episodes)],
         }

@@ -12,10 +12,12 @@ extension/            the browser extension (load this folder)
   popup.*             choose a show and set your progress
   background.js       serves the episode catalog
   episode_catalog.json  generated: episode text, season lengths, nicknames
-  model.js            generated: fallback classifier for pages with no known show
+  spoiler_model.js    generated: decision rule weights (research/real/experiment.mjs)
+  model.js            generated: old IMDb classifier, used only if spoiler_model.js is missing
 scripts/              build the generated files
   fetch_wikipedia_summaries.py   -> sources/wikipedia_episode_summaries.json
   build_catalog.py               -> extension/episode_catalog.json
+  crawl_reddit.py, arctic_shift.py  -> data/reddit/ (Reddit episode-discussion threads, network)
   train_classifier.py            -> extension/model.js (needs the IMDb dataset)
 sources/              inputs to the catalog that are kept in git
   wikipedia_episode_summaries.json   CC BY-SA 4.0, from English Wikipedia
@@ -23,6 +25,7 @@ sources/              inputs to the catalog that are kept in git
 research/
   rq1/                RQ1: can conventional classifiers detect implicit spoilers?
   progress/           progress-aware scoring: method notes, offline evaluation, results
+  real/               real Reddit data: dataset, experiments, the shipped model
 data/                 raw datasets (not in git; see below)
 ```
 
@@ -37,9 +40,15 @@ data/                 raw datasets (not in git; see below)
 
 - **Show and episode detection:** from the page URL, title and main heading (`S2E5`, `Episode 12`, show names and aliases).
 - **Progress estimate:** a prior that favours older episodes, updated by confirmed progress (popup or alert button) and by reading an episode page for 20 seconds. Scanning uses a cautious estimate (20th percentile).
-- **Spoiler score:** two word-frequency models are built from episode summaries, one for episodes up to your progress and one for later episodes. A passage scores high when its words are more typical of later episodes. Fan nicknames are expanded first ("chicken man" → Gus Fring).
-- **Decision:** the threshold is calibrated for your progress point so that about 10% of already-watched summary sentences would be flagged. Flagged passages are masked; click to reveal.
-- **Pages with no known show:** a general IMDb-trained classifier is the fallback.
+- **Decision:** a passage at your progress τ is masked when
+
+  P(spoiler) = σ(a0 + a1·T) × σ(c0 + c1·F) > 0.128
+
+  - T asks "is it about the story?". It is the mean spoiler weight of the words, learned from 1,674 spoiler-tagged Reddit comments (*revealed*, *died* and *flashback* score high; *beautiful* and *music* score low).
+  - F asks "is that story after τ?". It is the mean log ratio of each word's frequency in summaries of later episodes vs. episodes up to τ. Fan nicknames are expanded first ("chicken man" → Gus Fring).
+  - Plot you have already watched has a high T but a low F, so it stays visible. Click a masked passage to reveal it.
+  - The weights and the way they were fitted are in `research/real/README.md`.
+- **Pages with no known show:** only the first factor, σ(a0 + a1·T) > 0.245.
 
 Automatic scanning runs on IMDb and Reddit. On other sites, open the popup and choose **掃描目前頁面** (scan this page).
 
@@ -47,6 +56,7 @@ Automatic scanning runs on IMDb and Reddit. On other sites, open the popup and c
 
 - `research/rq1/`: classical classifiers (Naive Bayes, logistic regression, linear SVM) on an implicit-spoiler test set. Run `python3 research/rq1/rq1_evaluation.py`; results go to `research/rq1/rq1_results.md`. IMDb conditions run only when the IMDb data is present.
 - `research/REPORT.md`: short team report on the method, equations and tuning.
+- `research/real/`: the real-data model. Run `python3 scripts/crawl_reddit.py`, `python3 research/real/build_dataset.py`, `node research/real/experiment.mjs`. Results go to `research/real/results.md`; the script also writes `extension/spoiler_model.js`.
 - `research/progress/`: offline evaluation of the progress-aware scorer against the 0.2.0 scorer. Run `node research/progress/evaluate.mjs`; results go to `research/progress/results.md`. The README there explains the method and its changes.
 
 Both need only Python 3.9+ (standard library) and Node 18+.
@@ -67,9 +77,11 @@ Place the raw datasets under `data/`:
 
 - `data/archive/IMDB_reviews.json`: IMDb spoiler reviews (for `train_classifier.py` and the RQ1 IMDb conditions).
 - `data/archive (1)/`: Reddit episode-discussion dataset (episode summaries and hand-labeled comments).
+- `data/reddit/`: written by `scripts/crawl_reddit.py` (comment text of the crawled threads).
 
 ## Limits
 
 - The episode model knows 13 shows. Text that paraphrases events without the summaries' vocabulary (implicit spoilers) is mostly missed; see `research/progress/results.md`.
+- About a third of past-plot sentences are still masked (see `research/real/README.md`).
 - Masking works on whole blocks (comments, paragraphs), not single sentences.
 - Progress estimates and scores are hints, not guarantees.

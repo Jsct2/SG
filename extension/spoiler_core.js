@@ -52,13 +52,16 @@
     return (text) => String(text || "").replace(pattern, (match) => match + " " + lookup.get(match.toLowerCase()));
   }
 
-  // episodes: [{ number, text }] in story order. Returns an index with per-episode counts and lazy split caches.
+  // episodes: [{ number, text, terms? }] in story order. `terms` = extra word counts { word: n } (fan-comment
+  // vocabulary shipped as counts, not text); it adds to the language models but not to threshold calibration.
+  // Returns an index with per-episode counts and lazy split caches.
   function buildIndex(episodes, options = {}) {
     const expand = aliasExpander(options.aliases);
     const sorted = [...episodes].sort((a, b) => a.number - b.number);
     const counts = sorted.map((e) => {
       const m = new Map();
       for (const w of tokenize(expand(e.text))) m.set(w, (m.get(w) || 0) + 1);
+      for (const [w, n] of Object.entries(e.terms || {})) m.set(w, (m.get(w) || 0) + n);
       return m;
     });
     const lengths = counts.map((m) => { let n = 0; for (const c of m.values()) n += c; return n; });
@@ -96,20 +99,34 @@
     const heldCounts = held >= 0 ? index.counts[held] : null;
     const heldPast = held >= 0 && index.numbers[held] <= tau;
     const pastDen = past.len + alpha * index.vocab, futureDen = future.len + alpha * index.vocab;
-    let sum = 0, used = 0;
+    let sum = 0, used = 0, weightSum = 0;
     const terms = [];
+    const idf = options.idf ? episodeIdf(index) : null;
     for (const w of tokens) {
       const own = heldCounts ? heldCounts.get(w) || 0 : 0;
       if ((index.cf.get(w) || 0) - own <= 0) continue;
       const cPast = (past.m.get(w) || 0) - (heldPast ? own : 0);
       const cFuture = (future.m.get(w) || 0) - (held >= 0 && !heldPast ? own : 0);
       const r = Math.log(((cFuture + alpha) / futureDen) / ((cPast + alpha) / pastDen));
-      sum += r;
+      const weight = idf ? idf.get(w) : 1;
+      sum += weight * r;
+      weightSum += weight;
       used++;
       terms.push([w, r]);
     }
     terms.sort((a, b) => b[1] - a[1]);
-    return { score: used ? sum / used : 0, tokens: tokens.length, known: used, terms: terms.slice(0, 5) };
+    return { score: weightSum ? sum / weightSum : 0, tokens: tokens.length, known: used, terms: terms.slice(0, 5) };
+  }
+
+  // idf(w) = log(N / df(w)): words that occur in few episodes (a new character, one event) say more about *when*
+  // than words found everywhere (the main cast, "fight").
+  function episodeIdf(index) {
+    if (!index.idf) {
+      const df = new Map();
+      for (const m of index.counts) for (const w of m.keys()) df.set(w, (df.get(w) || 0) + 1);
+      index.idf = new Map([...df].map(([w, d]) => [w, Math.log(index.numbers.length / d) + 0.1]));
+    }
+    return index.idf;
   }
 
   // Which future episode does the text most resemble? Per-episode likelihood smoothed toward the future model.
@@ -159,6 +176,75 @@
     return { ...r, threshold: t, spoiler: r.score > t, episode: r.score > t ? likelyEpisode(text, index, tau) : 0 };
   }
 
+  // ---------------------------------------------------------------- retrieval-style progress signals
+  // Q(s, tau) = log [ sum_{e > tau} P(e | s) / sum_{e <= tau} P(e | s) ],   P(e | s) ∝ prod_{w in s} P(w | theta_e)
+  // Query likelihood: which episode is the passage about? Each episode is a document with a Dirichlet-smoothed
+  // unigram model, P(w | theta_e) = (c(w, e) + mu * P(w | C)) / (|e| + mu); uniform prior over episodes.
+  function queryOdds(text, index, tau, mu = 500, exclude = -1) {
+    const tokens = tokenize(index.expand(text)).filter((w) => index.cf.has(w));
+    if (!tokens.length) return 0;
+    const ll = index.counts.map((m, k) => {
+      let s = 0;
+      for (const w of tokens) s += Math.log(((m.get(w) || 0) + mu * index.cf.get(w) / index.total) / (index.lengths[k] + mu));
+      return s;
+    });
+    const top = Math.max(...ll);
+    let future = 0, past = 0;
+    index.numbers.forEach((n, k) => { if (k === exclude) return; const p = Math.exp(ll[k] - top); if (n > tau) future += p; else past += p; });
+    return Math.max(-30, Math.min(30, Math.log((future + 1e-12) / (past + 1e-12))));
+  }
+
+  // U(s, tau) = share of the passage's known words whose first appearance in the story is after tau
+  // ("mentions something the viewer has not met yet"). First appearance = first episode with count >= 2.
+  function firstMentionRate(text, index, tau) {
+    if (!index.firstSeen) {
+      index.firstSeen = new Map();
+      index.numbers.forEach((n, k) => { for (const [w, c] of index.counts[k]) if (c >= 2 && !index.firstSeen.has(w)) index.firstSeen.set(w, n); });
+    }
+    let known = 0, later = 0;
+    for (const w of tokenize(index.expand(text))) {
+      const first = index.firstSeen.get(w);
+      if (first === undefined) continue;
+      known++;
+      if (first > tau) later++;
+    }
+    return known ? later / known : 0;
+  }
+
+  // Top-k content words of a list of texts, as { word: count }: how fan comments are stored in the catalog.
+  function topTerms(texts, k) {
+    const counts = new Map();
+    for (const text of texts) for (const w of tokenize(text)) counts.set(w, (counts.get(w) || 0) + 1);
+    return Object.fromEntries([...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, k));
+  }
+
+  // ---------------------------------------------------------------- spoiler language (show-independent)
+  // T(s) = mean over words w of s (stop words kept) of log P(w | spoiler) / P(w | safe).
+  // The weights are Naive Bayes log-ratios learned from Reddit spoiler tags (research/real/experiment.mjs).
+  // Unigrams: adding bigrams did not help in leave-one-show-out tests and doubles the model size.
+  function styleTokens(text) {
+    return String(text || "").toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}']+/gu) || [];
+  }
+
+  function languageScore(text, weights) {
+    let s = 0, n = 0;
+    for (const t of styleTokens(text)) {
+      const v = weights[t];
+      if (v !== undefined) { s += v; n++; }
+    }
+    return n ? s / n : 0;
+  }
+
+  // Final decision (weights in spoiler_model.js, fitted by research/real/experiment.mjs), F = spoil(...).score:
+  // P(spoiler | s, tau) = P(about the story | s) * P(after tau | s, story)
+  //                     = sigma(a0 + a1*T(s)) * sigma(c0 + c1*F(s, tau))
+  // The first factor alone (F = null) is the rule for pages of an unknown show.
+  function spoilerProbability(T, F, model) {
+    const sigma = (x) => 1 / (1 + Math.exp(-x));
+    const story = sigma(model.a0 + model.a1 * T);
+    return F === null ? story : story * sigma(model.c0 + model.c1 * F);
+  }
+
   // Area under the ROC curve (Mann-Whitney, ties count half).
   function auc(pos, neg) {
     const all = pos.map((s) => [s, 1]).concat(neg.map((s) => [s, 0])).sort((a, b) => a[0] - b[0]);
@@ -178,7 +264,7 @@
     return episode.summary || "";
   }
 
-  const api = { STOP, DEFAULTS, tokenize, splitSentences, aliasExpander, buildIndex, split, spoil, likelyEpisode, threshold, assess, auc, episodeText };
+  const api = { STOP, DEFAULTS, tokenize, splitSentences, aliasExpander, buildIndex, split, spoil, likelyEpisode, threshold, assess, auc, episodeText, styleTokens, languageScore, spoilerProbability, topTerms, queryOdds, firstMentionRate };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SpoilerCore = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
