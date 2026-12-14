@@ -46,6 +46,7 @@ Automatic scanning runs on IMDb and Reddit. On other sites, open the popup and c
 ## Research
 
 - `research/rq1/`: classical classifiers (Naive Bayes, logistic regression, linear SVM) on an implicit-spoiler test set. Run `python3 research/rq1/rq1_evaluation.py`; results go to `research/rq1/rq1_results.md`. IMDb conditions run only when the IMDb data is present.
+- `research/REPORT.md`: short team report on the method, equations and tuning.
 - `research/progress/`: offline evaluation of the progress-aware scorer against the 0.2.0 scorer. Run `node research/progress/evaluate.mjs`; results go to `research/progress/results.md`. The README there explains the method and its changes.
 
 Both need only Python 3.9+ (standard library) and Node 18+.
