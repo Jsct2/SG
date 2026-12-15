@@ -17,6 +17,10 @@
 //                          Dirichlet-smoothed per-episode models (classic IR query likelihood)
 //   N  nearest episode     best TF-IDF cosine to a future episode minus best to a past episode
 //   U  first-mention rate  share of words first seen after tau
+//   U_nov / PN  novelty   share of words / of distinctive word pairs (one summary sentence) the summaries first use
+//                          after tau (SpoilerCore.novelty); asks "is it new?" where F asks "which side says it more?"
+//   F_sem  semantic match  best cosine to summary sentences after tau minus best before tau (sentence embeddings,
+//                          research/real/semantic_scores.py); optional, used when data/semantic/scores.json exists
 //   L  logistic combination  P(spoiler) = sigma(b0 + b1 T + b2 F), weights fitted on the other shows
 //   Product (ships)        P(spoiler) = sigma(a0 + a1 T) * sigma(c0 + c1 F_sum)
 //
@@ -155,6 +159,8 @@ for (const u of units) {
   u.Q_top = queryLikelihood(showIndex(u.show, "top"), u.text, tau);
   u.N_top = nearestEpisode(showIndex(u.show, "top"), u.text, tau);
   u.U_top = Core.firstMentionRate(u.text, showIndex(u.show, "top"), tau);
+  const nov = Core.novelty(u.text, showIndex(u.show, "none"), tau);
+  u.U_nov = nov.U; u.PN = nov.PN;
   u.F_tf400 = Core.spoil(u.text, showIndex(u.show, "tfidf400"), tau).score;
   u.F_tf1000 = Core.spoil(u.text, showIndex(u.show, "tfidf1000"), tau).score;
   u.legacy = legacy(u.show, u.text, tau);
@@ -178,7 +184,8 @@ for (const show of shows) {
       const step = Math.max(1, Math.floor(sentences.length / PLOT_PER_EPISODE));
       sentences.filter((_, i) => i % step === 0).slice(0, PLOT_PER_EPISODE).forEach((text) => {
         const k = index.numbers.indexOf(e.number);
-        plot.push({ show, tau, text, label: e.number > tau ? 1 : 0,
+        const nov = Core.novelty(text, indexSum, tau, { exclude: k });
+        plot.push({ show, tau, text, episode: e.number, label: e.number > tau ? 1 : 0, U_nov: nov.U, PN: nov.PN,
           F_top: Core.spoil(text, index, tau, { exclude: k }).score, F_sum: Core.spoil(text, indexSum, tau, { exclude: k }).score,
           Fi_top: Core.spoil(text, index, tau, { exclude: k, idf: true }).score, Fi_sum: Core.spoil(text, indexSum, tau, { exclude: k, idf: true }).score,
           F_cal: Core.spoil(text, index, tau, { exclude: k }).score - Core.threshold(index, tau),
@@ -188,6 +195,27 @@ for (const show of shows) {
   }
 }
 console.log(`${plot.length} plot sentences`);
+
+// Optional semantic feature. `node research/real/experiment.mjs --dump-semantic` writes the passages to score;
+// research/real/semantic_scores.py writes data/semantic/scores.json; the next run picks it up.
+const semanticKey = (r) => [r.show, r.tau, r.episode ?? "", r.text].join("\u0001");
+const semanticDir = path.join(repo, "data/semantic");
+if (process.argv.includes("--dump-semantic")) {
+  fs.mkdirSync(semanticDir, { recursive: true });
+  fs.writeFileSync(path.join(semanticDir, "input.json"), JSON.stringify({
+    units: units.map((u) => ({ key: semanticKey({ ...u, tau: u.episode, episode: "" }), show: u.show, tau: u.episode, text: u.text })),
+    plot: plot.map((u) => ({ key: semanticKey(u), show: u.show, tau: u.tau, own: u.episode, text: u.text })),
+  }));
+  console.log("wrote data/semantic/input.json; run python3 research/real/semantic_scores.py, then this script again");
+  process.exit(0);
+}
+const semanticPath = path.join(semanticDir, "scores.json");
+const SEMANTIC = fs.existsSync(semanticPath) ? JSON.parse(fs.readFileSync(semanticPath, "utf8")) : null;
+if (SEMANTIC) {
+  for (const u of units) u.F_sem = SEMANTIC[semanticKey({ ...u, tau: u.episode, episode: "" })] ?? 0;
+  for (const u of plot) u.F_sem = SEMANTIC[semanticKey(u)] ?? 0;
+  console.log("semantic scores loaded");
+}
 
 
 // ------------------------------------------------------------------ logistic regression (2-3 features, explainable)
@@ -210,6 +238,7 @@ function fitLR(X, y, { l2 = 1e-3, iters = 300 } = {}) {
 }
 
 // ------------------------------------------------------------------ metrics
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const auc = (y, s) => Core.auc(s.filter((_, i) => y[i]), s.filter((_, i) => !y[i]));
 function ap(y, s) { const o = s.map((v, i) => [v, y[i]]).sort((a, b) => b[0] - a[0]); let h = 0, t = 0; o.forEach(([, l], k) => { if (l) { h++; t += h / (k + 1); } }); return t / Math.max(1, h); }
 function bestF1Threshold(y, s) {
@@ -223,7 +252,27 @@ function prf(y, s, t) {
   const p = tp / Math.max(1, tp + fp), r = tp / Math.max(1, tp + fn); return { p, r, f1: p + r ? (2 * p * r) / (p + r) : 0 };
 }
 
-const FINAL = "Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum)";   // the model that ships (chosen on the two-test table)
+// The model that ships (chosen on the two-test table). FUTURE_KEYS are the "after tau?" features; each must be
+// computable in the extension (SpoilerCore.spoilerScore names them F, U and PN).
+const FUTURE_KEYS = ["F_sum", "PN"];   // U_nov adds nothing at the same recall (results.md)
+const EXTENSION_NAME = { F_sum: "F", U_nov: "U", PN: "PN" };
+const productName = (keys) => "Product: sigma(a0 + a1 T) * sigma(c0 + " + keys.map((k, i) => `c${i + 1} ${k}`).join(" + ") + ")";
+const FINAL = productName(FUTURE_KEYS);
+const BASELINE = productName(["F_sum"]);   // shipped in 0.4.0
+// Sensitivity presets, each chosen on the training rows of a fold and reported on the held-out show:
+//   strict   catch at least 70% of the spoiler-tagged training comments (never above the balanced threshold)
+//   balanced F1-best on Reddit + plot sentences (the 0.4.0 rule)
+//   relaxed  mask at most 15% of already-watched training plot sentences (never below the balanced threshold)
+const PRESET_TARGETS = { strictRecall: 0.7, relaxedPastPlot: 0.15 };
+function presetThresholds(score, rTrain, pTrain, balanced) {
+  const desc = (xs) => xs.sort((a, b) => b - a);
+  const spoilers = desc(rTrain.filter((u) => u.label).map(score));
+  const past = desc(pTrain.filter((u) => !u.label).map(score));
+  const strict = spoilers[Math.min(spoilers.length - 1, Math.floor(PRESET_TARGETS.strictRecall * spoilers.length))];
+  const relaxed = past[Math.min(past.length - 1, Math.floor(PRESET_TARGETS.relaxedPastPlot * past.length))];
+  return { strict: Math.min(strict, balanced), balanced, relaxed: Math.max(relaxed, balanced) };
+}
+const recentPast = (u) => !u.label && u.tau - u.episode <= 2;   // plot of the episode just watched or the two before
 // ------------------------------------------------------------------ two tests: Reddit spoiler tags (R) and plot sentences (P)
 const both = {};
 const featuresOf = (u, keys, t) => [t === "test" ? u.T : u.Ttr, ...keys.map((k) => (k === "TxF" ? (t === "test" ? u.T : u.Ttr) * u.F_top : u[k]))];
@@ -238,6 +287,12 @@ const twoTestModels = [
   ["Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_top + c2 F_sum)", { product: ["F_top", "F_sum"] }],
   ["Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum)", { product: ["F_sum"] }],
   ["Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_top)", { product: ["F_top"] }],
+  [productName(["F_sum", "PN"]), { product: ["F_sum", "PN"] }],
+  [productName(["F_sum", "U_nov", "PN"]), { product: ["F_sum", "U_nov", "PN"] }],
+  ...(SEMANTIC ? [
+    [productName(["F_sum", "F_sem"]), { product: ["F_sum", "F_sem"] }],
+    [productName(["F_sum", "U_nov", "PN", "F_sem"]), { product: ["F_sum", "U_nov", "PN", "F_sem"] }],
+  ] : []),
   ["L: T + Fi_top, fitted on Reddit + plot sentences", { keys: ["Fi_top"], data: "RP" }],
   ["L: T + Fi_top + Fi_sum, fitted on Reddit + plot sentences", { keys: ["Fi_top", "Fi_sum"], data: "RP" }],
   ["L: T + F_cal, fitted on Reddit + plot sentences", { keys: ["F_cal"], data: "RP" }],
@@ -261,9 +316,17 @@ function twoTests(held, train, test) {
       fR = test.map((u) => score(u, "test")); fP = plotTest.map((u) => score(u, "test"));
       const rows = train.concat(plotTrain);
       const t = bestF1Threshold(rows.map((u) => u.label), rows.map((u) => score(u, "train")));
-      const rate = (us, fs, lab) => { const idx = us.map((u, i) => i).filter((i) => us[i].label === lab); return idx.filter((i) => fs[i] > t).length / idx.length; };
-      ((both[name] ||= {}).rates ||= []).push({ rTPR: rate(test, fR, 1), rFPR: rate(test, fR, 0), pTPR: rate(plotTest, fP, 1), pFPR: rate(plotTest, fP, 0) });
-      (both[name].weights ||= []).push({ held, a: [A.b0, ...A.beta], c: [B.b0, ...B.beta], t });
+      const rateAt = (th) => {
+        const share = (us, fs, keep) => { const idx = us.map((u, i) => i).filter((i) => keep(us[i])); return idx.filter((i) => fs[i] > th).length / idx.length; };
+        return { rTPR: share(test, fR, (u) => u.label === 1), rFPR: share(test, fR, (u) => u.label === 0), pTPR: share(plotTest, fP, (u) => u.label === 1),
+          pFPR: share(plotTest, fP, (u) => u.label === 0), pFPRrecent: share(plotTest, fP, recentPast) };
+      };
+      ((both[name] ||= {}).rates ||= []).push(rateAt(t));
+      (both[name].heldR ||= []).push(...test.map((u, i) => [fR[i], u.label]));
+      (both[name].heldP ||= []).push(...plotTest.map((u, i) => [fP[i], u.label, recentPast(u)]));
+      const presets = presetThresholds((u) => score(u, "train"), train, plotTrain, t);
+      for (const [preset, th] of Object.entries(presets)) ((both[name].presets ||= {})[preset] ||= []).push(rateAt(th));
+      (both[name].weights ||= []).push({ held, a: [A.b0, ...A.beta], c: [B.b0, ...B.beta], t, presets });
     } else {
       const rows = spec.data === "R" ? train : train.concat(plotTrain);
       const lr = fitLR(rows.map((u) => featuresOf(u, spec.keys, "train")), rows.map((u) => u.label));
@@ -272,7 +335,9 @@ function twoTests(held, train, test) {
       ((both[name] ||= {}).weights ||= []).push({ held, b0: lr.b0, beta: lr.beta });
       const t = bestF1Threshold(rows.map((u) => u.label), rows.map((u) => lr.predict(featuresOf(u, spec.keys, "train"))));
       const rate = (us, fs, lab) => { const idx = us.map((u, i) => i).filter((i) => us[i].label === lab); return idx.filter((i) => fs[i] > t).length / idx.length; };
-      (both[name].rates ||= []).push({ rTPR: rate(test, fR, 1), rFPR: rate(test, fR, 0), pTPR: rate(plotTest, fP, 1), pFPR: rate(plotTest, fP, 0) });
+      const recent = plotTest.map((u, i) => i).filter((i) => recentPast(plotTest[i]));
+      (both[name].rates ||= []).push({ rTPR: rate(test, fR, 1), rFPR: rate(test, fR, 0), pTPR: rate(plotTest, fP, 1), pFPR: rate(plotTest, fP, 0),
+        pFPRrecent: recent.filter((i) => fP[i] > t).length / recent.length });
     }
     ((both[name] ||= {}).R ||= []).push(auc(test.map((u) => u.label), fR));
     (both[name].P ||= []).push(auc(plotTest.map((u) => u.label), fP));
@@ -341,20 +406,28 @@ for (const g of shows) {
 //   story factor : fitted on Reddit passages (spoiler-tagged vs not); also the whole rule for unknown shows
 //   future factor: fitted on plot sentences (episode after tau vs not), F = SpoilerCore.spoil on the summaries
 const story = fitLR(units.map((u) => [u.Ttr]), units.map((u) => u.label));
-const future = fitLR(plot.map((u) => [u.F_sum]), plot.map((u) => u.label));
-const finalScore = (T, F) => story.predict([T]) * future.predict([F]);
+const future = fitLR(plot.map((u) => FUTURE_KEYS.map((k) => u[k])), plot.map((u) => u.label));
+const finalScore = (u, T = u.Ttr) => story.predict([T]) * future.predict(FUTURE_KEYS.map((k) => u[k]));
 const allRows = units.concat(plot);
-const finalThreshold = bestF1Threshold(allRows.map((u) => u.label), allRows.map((u) => finalScore(u.Ttr, u.F_sum)));
+const finalThreshold = bestF1Threshold(allRows.map((u) => u.label), allRows.map((u) => finalScore(u)));
+const finalPresets = presetThresholds((u) => finalScore(u), units, plot, finalThreshold);
 const textOnlyThreshold = bestF1Threshold(units.map((u) => u.label), units.map((u) => story.predict([u.Ttr])));
+// "after tau?" weights under the names the extension uses (SpoilerCore.spoilerScore)
+const futureWeights = { bias: future.b0, ...Object.fromEntries(FUTURE_KEYS.map((k, i) => [EXTENSION_NAME[k], future.beta[i]])) };
+// Held-out rates of each preset (means over the evaluation shows), shown in the popup next to the setting.
+const presetRates = Object.fromEntries(Object.entries(both[FINAL].presets).map(([preset, rs]) => [preset, {
+  spoilers: mean(rs.map((x) => x.rTPR)), safe: mean(rs.map((x) => x.rFPR)), futurePlot: mean(rs.map((x) => x.pTPR)), pastPlot: mean(rs.map((x) => x.pFPR)) }]));
 // For explanation, list only words used often enough to matter (>= 20 passages).
 const wordDf = new Map();
 for (const u of units) for (const w of new Set(Core.styleTokens(u.text))) wordDf.set(w, (wordDf.get(w) || 0) + 1);
 const topTerms = Object.entries(nbAll).filter(([t]) => (wordDf.get(t) || 0) >= 20).sort((a, b) => b[1] - a[1]);
 fs.writeFileSync(path.join(here, "model_weights.json"), JSON.stringify({
-  formula: "P(spoiler | s, tau) = sigma(a0 + a1*T(s)) * sigma(c0 + c1*F(s, tau)), sigma(x) = 1/(1+exp(-x)); unknown show: sigma(a0 + a1*T(s))",
-  a0: story.b0, a1: story.beta[0], c0: future.b0, c1: future.beta[0], threshold: finalThreshold, textOnlyThreshold,
+  formula: "P(spoiler | s, tau) = sigma(a0 + a1*T(s)) * sigma(bias + sum_k future[k] * x_k(s, tau)), sigma(x) = 1/(1+exp(-x)); unknown show: sigma(a0 + a1*T(s))",
+  a0: story.b0, a1: story.beta[0], future: futureWeights, threshold: finalThreshold, presets: finalPresets, presetRates, textOnlyThreshold,
   T: "mean over the passage's words of log P(w|spoiler)/P(w|safe), Naive Bayes add-1, learned from Reddit spoiler tags",
   F: "SpoilerCore.spoil score: mean over words of log P(w|future summaries)/P(w|past summaries), add-0.5 smoothing",
+  U: "SpoilerCore.novelty U: share of the passage's known words that the summaries first use after tau",
+  PN: "SpoilerCore.novelty PN: share of the passage's known distinctive word pairs first used together (one summary sentence) after tau",
   most_spoiler_like_words: topTerms.slice(0, 40).map(([t, v]) => [t, +v.toFixed(2)]),
   most_safe_words: topTerms.slice(-40).reverse().map(([t, v]) => [t, +v.toFixed(2)]),
 }, null, 1));
@@ -362,10 +435,13 @@ fs.writeFileSync(path.join(here, "model_weights.json"), JSON.stringify({
 
 // The shipped model: NB weights (rounded) + combination weights. Loaded by the extension before progress_guard.js.
 const r4 = (x) => +x.toFixed(4);
-const shipped = { version: 2, a0: r4(story.b0), a1: r4(story.beta[0]), c0: r4(future.b0), c1: r4(future.beta[0]),
-  threshold: r4(finalThreshold), textOnlyThreshold: r4(textOnlyThreshold), weights: Object.fromEntries(Object.entries(nbAll).map(([t, v]) => [t, +v.toFixed(2)])) };
+const shipped = { version: 3, a0: r4(story.b0), a1: r4(story.beta[0]), future: Object.fromEntries(Object.entries(futureWeights).map(([k, v]) => [k, r4(v)])),
+  threshold: r4(finalThreshold), presets: Object.fromEntries(Object.entries(finalPresets).map(([k, v]) => [k, r4(v)])),
+  presetRates: Object.fromEntries(Object.entries(presetRates).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([m, x]) => [m, +x.toFixed(3)]))])),
+  textOnlyThreshold: r4(textOnlyThreshold), weights: Object.fromEntries(Object.entries(nbAll).map(([t, v]) => [t, +v.toFixed(2)])) };
 fs.writeFileSync(path.join(repo, "extension/spoiler_model.js"),
-  "// Generated by research/real/experiment.mjs.\n// P(spoiler | s, tau) = sigma(a0 + a1*T(s)) * sigma(c0 + c1*F(s, tau)); flag when P > threshold.\n" +
+  "// Generated by research/real/experiment.mjs.\n// P(spoiler | s, tau) = sigma(a0 + a1*T(s)) * sigma(future.bias + future.F*F + future.U*U + future.PN*PN); flag when P > threshold\n" +
+  "// (or presets[sensitivity]). F, U, PN: SpoilerCore.spoil / SpoilerCore.novelty. presetRates: held-out rates per preset (popup).\n" +
   "// Unknown show: P = sigma(a0 + a1*T(s)), flag when P > textOnlyThreshold. weights = per-word log P(w|spoiler)/P(w|safe), T = their mean.\n" +
   "globalThis.SG_SPOILER_MODEL = " + JSON.stringify(shipped) + ";\n");
 
@@ -379,12 +455,24 @@ const rq1 = fs.readFileSync(path.join(repo, "research/rq1/rq1_synthetic_test.csv
 });
 const rq1T = rq1.map((r) => nbScore(nbAll, r.text));
 const rq1F = rq1.map((r) => Core.spoil(r.text, showIndex(r.show, "none"), r.tau).score);
-const rq1P = rq1.map((r, i) => finalScore(rq1T[i], rq1F[i]));
+const rq1P = rq1.map((r, i) => { const n = Core.novelty(r.text, showIndex(r.show, "none"), r.tau); return finalScore({ F_sum: rq1F[i], U_nov: n.U, PN: n.PN }, rq1T[i]); });
 const rq1y = rq1.map((r) => r.label);
 const rq1Result = { T: auc(rq1y, rq1T), F: auc(rq1y, rq1F), P: auc(rq1y, rq1P), flagged: rq1P.map((p, i) => [p > finalThreshold, rq1y[i]]) };
 
+// Past-plot masking and safe-comment flagging of each product model at the recall levels of the 0.4.0 model.
+function matchedRows() {
+  const base = both[BASELINE]?.rates;
+  if (!base) return [];
+  const futureRecall = mean(base.map((x) => x.pTPR)), spoilerRecall = mean(base.map((x) => x.rTPR));
+  const at = (pairs, recall) => { const pos = pairs.filter((x) => x[1] === 1).map((x) => x[0]).sort((a, b) => b - a); return pos[Math.min(pos.length - 1, Math.floor(recall * pos.length))]; };
+  return Object.entries(both).filter(([, r]) => r.heldP).map(([n, r]) => {
+    const tP = at(r.heldP, futureRecall), tR = at(r.heldR, spoilerRecall);
+    const share = (rows, keep, th) => { const k = rows.filter(keep); return k.filter((x) => x[0] > th).length / k.length; };
+    return `| ${n} | ${f3(share(r.heldP, (x) => x[1] === 0, tP))} | ${f3(share(r.heldP, (x) => x[2], tP))} | ${f3(share(r.heldR, (x) => x[1] === 0, tR))} |`;
+  });
+}
+
 // ------------------------------------------------------------------ report
-const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const f3 = (x) => (Number.isFinite(x) ? x.toFixed(3) : "–");
 const L = ["# Real-data results (leave-one-show-out)", "",
   `Generated by \`node research/real/experiment.mjs\`. ${units.length.toLocaleString()} passages from ${shows.length} shows (${units.filter((u) => u.label).length.toLocaleString()} spoiler-tagged). ` +
@@ -403,16 +491,30 @@ L.push("", `Chance level: ROC-AUC 0.5, PR-AUC ${pos.toFixed(3)} (share of spoile
   `R = the Reddit test above. P = ${plot.length.toLocaleString()} summary sentences (${PLOT_PER_EPISODE} per episode), each scored for viewers at 25%, 50% and 75% of its show, ` +
   "labelled spoiler when its episode is after the viewer; the sentence's own episode is held out of every model. P asks whether the model can tell past plot from future plot, " +
   "which R barely covers (safe Reddit comments are mostly reactions). Mean ROC-AUC over the held-out shows:", "",
-  "| Model | R | P | mean | R: spoilers flagged | R: safe flagged | P: future plot flagged | P: past plot flagged |", "|---|---:|---:|---:|---:|---:|---:|---:|",
+  "| Model | R | P | mean | R: spoilers flagged | R: safe flagged | P: future plot flagged | P: past plot flagged | P: recent past plot flagged |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
   ...Object.entries(both).map(([n, r]) => `| ${n} | ${f3(mean(r.R))} | ${f3(mean(r.P))} | ${f3((mean(r.R) + mean(r.P)) / 2)} | ` +
-    (r.rates ? ["rTPR", "rFPR", "pTPR", "pFPR"].map((k) => f3(mean(r.rates.map((x) => x[k])))).join(" | ") : "– | – | – | –") + " |"), "",
-  "The flagged columns use the F1-best threshold on the training rows of each fold.", "",
+    (r.rates ? ["rTPR", "rFPR", "pTPR", "pFPR", "pFPRrecent"].map((k) => f3(mean(r.rates.map((x) => x[k])))).join(" | ") : "– | – | – | – | –") + " |"), "",
+  "The flagged columns use the F1-best threshold on the training rows of each fold. Recent past plot = sentences from the episode the viewer just watched or the two before it.", "",
+  "## Same recall, less masking of watched plot", "",
+  "Each product model's held-out scores pooled over the evaluation shows, read at the recall the 0.4.0 model reaches with its own thresholds. " +
+  "This compares rankings at one operating point; the F1-best thresholds above can land at different points.", "",
+  "| Model | P: past plot masked at the 0.4.0 future-plot recall | P: recent past plot masked, same threshold | R: safe comments flagged at the 0.4.0 spoiler recall |", "|---|---:|---:|---:|",
+  ...matchedRows(), "",
+  "## Sensitivity presets", "",
+  `Thresholds chosen on the training rows of each fold, rates on the held-out show (means). strict: at least ${PRESET_TARGETS.strictRecall * 100}% of training spoiler tags caught; ` +
+  `balanced: F1-best; relaxed: at most ${PRESET_TARGETS.relaxedPastPlot * 100}% of training past-plot sentences masked.`, "",
+  "| Model | Preset | R: spoilers flagged | R: safe flagged | P: future plot flagged | P: past plot flagged | P: recent past plot flagged |", "|---|---|---:|---:|---:|---:|---:|",
+  ...[BASELINE, FINAL].filter((n, i, a) => a.indexOf(n) === i && both[n]?.presets).flatMap((n) => Object.entries(both[n].presets).map(([preset, rs]) =>
+    `| ${n} | ${preset} | ` + ["rTPR", "rFPR", "pTPR", "pFPR", "pFPRrecent"].map((k) => f3(mean(rs.map((x) => x[k])))).join(" | ") + " |")), "",
   "## Final model (fitted on all shows)", "",
-  "```", `P(spoiler | s, tau) = sigma(${story.b0.toFixed(3)} + ${story.beta[0].toFixed(3)} * T(s)) * sigma(${future.b0.toFixed(3)} + ${future.beta[0].toFixed(3)} * F(s, tau))`,
-  `flag when P > ${finalThreshold.toFixed(3)}`, `unknown show: P = sigma(${story.b0.toFixed(3)} + ${story.beta[0].toFixed(3)} * T(s)), flag when P > ${textOnlyThreshold.toFixed(3)}`, "```", "",
+  "```", `P(spoiler | s, tau) = sigma(${story.b0.toFixed(3)} + ${story.beta[0].toFixed(3)} * T(s)) * sigma(${future.b0.toFixed(3)} + ` +
+    FUTURE_KEYS.map((k, i) => `${future.beta[i].toFixed(3)} * ${EXTENSION_NAME[k]}`).join(" + ") + ")",
+  `flag when P > ${finalThreshold.toFixed(3)} (presets: ` + Object.entries(finalPresets).map(([k, v]) => `${k} ${v.toFixed(3)}`).join(", ") + ")",
+  `unknown show: P = sigma(${story.b0.toFixed(3)} + ${story.beta[0].toFixed(3)} * T(s)), flag when P > ${textOnlyThreshold.toFixed(3)}`, "```", "",
+  `F = SpoilerCore.spoil, U and PN = SpoilerCore.novelty (${FUTURE_KEYS.join(", ")} in the tables above).`, "",
   "Weights per held-out fold (stability check):", "",
-  "| Held-out show | a0 | a1 (T) | c0 | c1 (F) | threshold |", "|---|---:|---:|---:|---:|---:|",
-  ...both[FINAL].weights.map((w) => `| ${w.held} | ${w.a[0].toFixed(3)} | ${w.a[1].toFixed(3)} | ${w.c[0].toFixed(3)} | ${w.c[1].toFixed(3)} | ${w.t.toFixed(3)} |`), "",
+  `| Held-out show | a0 | a1 (T) | c0 | ${FUTURE_KEYS.map((k) => `${k}`).join(" | ")} | threshold |`, "|---|---:|---:|---:|" + "---:|".repeat(FUTURE_KEYS.length) + "---:|",
+  ...both[FINAL].weights.map((w) => `| ${w.held} | ${w.a[0].toFixed(3)} | ${w.a[1].toFixed(3)} | ${w.c.map((x) => x.toFixed(3)).join(" | ")} | ${w.t.toFixed(3)} |`), "",
   "Cross-check on the 72-row RQ1 implicit-spoiler test set (written examples, not Reddit): " +
   `ROC-AUC T ${f3(rq1Result.T)}, F ${f3(rq1Result.F)}, final model ${f3(rq1Result.P)}; at the shipped threshold it flags ` +
   `${rq1Result.flagged.filter(([f, y]) => f && y).length}/24 spoilers and ${rq1Result.flagged.filter(([f, y]) => f && !y).length}/48 safe rows.`, "",

@@ -6,6 +6,8 @@ const saveButton = document.querySelector("#save-progress");
 const currentButton = document.querySelector("#mark-current");
 const scanButton = document.querySelector("#scan");
 const status = document.querySelector("#status");
+const sensitivitySelect = document.querySelector("#sensitivity");
+const sensitivityNote = document.querySelector("#sensitivity-note");
 let catalog = { shows: {} };
 let currentTab = null;
 let pageContext = {};
@@ -44,6 +46,9 @@ async function initialize() {
       estimateText.textContent = "目前頁面辨識為 " + pageContext.showTitle + "；" + basis;
     }
     updateCurrentButton();
+    const { sensitivity } = await chrome.storage.local.get({ sensitivity: "balanced" });
+    sensitivitySelect.value = sensitivity;
+    describeSensitivity();
   } catch {
     status.textContent = "作品資料載入失敗，請重新載入擴充功能。";
   }
@@ -82,6 +87,21 @@ function updateCurrentButton() {
   currentButton.hidden = !(sameShow && pageContext.episode);
   if (!currentButton.hidden) currentButton.textContent = "我看過目前這集（第 " + pageContext.episode + " 集）";
 }
+
+// Measured on held-out shows (research/real/results.md): share of spoiler-tagged comments masked and of
+// already-watched plot sentences masked at each preset's threshold.
+function describeSensitivity() {
+  const rates = globalThis.SG_SPOILER_MODEL?.presetRates?.[sensitivitySelect.value];
+  sensitivityNote.textContent = rates
+    ? "測試資料上：遮住 " + Math.round(rates.spoilers * 100) + "% 的劇透留言、" + Math.round(rates.pastPlot * 100) + "% 已看過的劇情。"
+    : "";
+}
+
+sensitivitySelect.addEventListener("change", async () => {
+  await chrome.storage.local.set({ sensitivity: sensitivitySelect.value });
+  describeSensitivity();
+  if (currentTab?.id) await chrome.tabs.sendMessage(currentTab.id, { type: "SG_SCAN" }).catch(() => {});
+});
 
 showSelect.addEventListener("change", loadShow);
 progressRange.addEventListener("input", updateProgressLabel);

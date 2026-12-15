@@ -132,27 +132,27 @@
     return indexCache.get(showId);
   }
 
-  // Decision rule (research/REPORT.md, research/real/results.md):
-  //   known show   : P = sigma(a0 + a1*T(s)) * sigma(c0 + c1*F(s, tau))   "is it about the story?" x "is that story after tau?"
-  //   unknown show : P = sigma(a0 + a1*T(s))                                only the first question can be asked
-  // T = spoiler-language score (Naive Bayes, learned from Reddit spoiler tags), F = future-vs-past score from the summaries.
+  // Decision rule (research/REPORT.md, research/real/results.md), SpoilerCore.spoilerScore:
+  //   known show   : P = sigma(a0 + a1*T(s)) * sigma(bias + w_F*F + w_U*U + w_PN*PN)   "is it about the story?" x "is that story after tau?"
+  //   unknown show : P = sigma(a0 + a1*T(s))                                            only the first question can be asked
+  // T = spoiler-language score (Naive Bayes, learned from Reddit spoiler tags), F = future-vs-past score from the summaries,
+  // U / PN = log-odds of new vs. already-used words / word pairs (new = first used in the summaries after tau).
+  // The threshold follows the sensitivity setting.
   // Without spoiler_model.js it falls back to the calibrated-threshold rule and the IMDb classifier.
-  function judge(text, showId, show, progress) {
+  function judge(text, showId, show, progress, sensitivity) {
     const M = globalThis.SG_SPOILER_MODEL;
     if (show) {
       const index = showIndex(showId, show);
       if (M) {
-        const T = Core.languageScore(text, M.weights);
-        const F = Core.spoil(text, index, progress).score;
-        const p = Core.spoilerProbability(T, F, M);
-        return p > M.threshold ? { episode: Core.likelyEpisode(text, index, progress), score: p } : null;
+        const r = Core.spoilerScore(text, index, progress, M, { threshold: M.presets?.[sensitivity] ?? M.threshold });
+        return r.flag ? { episode: Core.likelyEpisode(text, index, progress), score: r.p, newPairs: r.newPairs || [] } : null;
       }
       const verdict = Core.assess(text, index, progress);
       return verdict?.spoiler ? { episode: verdict.episode, score: verdict.score } : null;
     }
     if (M) {
-      const p = Core.spoilerProbability(Core.languageScore(text, M.weights), null, M);
-      return p > M.textOnlyThreshold ? { episode: 0, score: p } : null;
+      const r = Core.spoilerScore(text, null, 0, M);
+      return r.flag ? { episode: 0, score: r.p } : null;
     }
     if (globalThis.SG_MODEL) {
       const probability = predict(text, globalThis.SG_MODEL);
@@ -192,16 +192,19 @@
     if (document.body) collectCandidates(document.body, candidates);
     const hits = [];
     const progress = context.safeProgress;   // never above the viewer's confirmed episode (progress_core.js)
+    const { sensitivity } = await chrome.storage.local.get({ sensitivity: "balanced" });
     for (const node of candidates) {
       if (node.closest("header, nav, footer, aside")) continue;
       const text = String(node.innerText || node.textContent || "").trim();
       if (text.length < 45 || text.length > 5000) continue;
-      const result = judge(text, context.showId, show, progress);
+      const result = judge(text, context.showId, show, progress, sensitivity);
       if (!result) continue;
       node.setAttribute(MARK, "true");
       node.setAttribute("data-sg-episode", String(result.episode));
+      // Explain with the word pair the story only joins later, when there is one ("heisenberg + bathroom 第 54 集").
+      const pair = result.newPairs?.[0];
       node.setAttribute("data-sg-reason", show
-        ? "可能涉及 " + context.showTitle + " 第 " + result.episode + " 集以後的劇情"
+        ? "可能涉及 " + context.showTitle + " 第 " + result.episode + " 集以後的劇情" + (pair ? "（「" + pair[0] + " + " + pair[1] + "」第 " + pair[2] + " 集才一起出現）" : "")
         : "模型判定可能含劇透");
       node.classList.add("sg-spoiler");
       hits.push({ node, episode: result.episode, score: result.score });

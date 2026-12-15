@@ -44,11 +44,12 @@ data/                 raw datasets (not in git; see below)
 - **Progress:** the scan masks plot after τ, the episode you set in the popup (or with the alert's 「我看過第 X 集」 button). Without a set episode it uses a cautious estimate from the episode pages you stayed on for 20 seconds (20th percentile of a Bayesian estimate, never above the highest such page); with no evidence at all it protects the whole show. See `extension/progress_core.js`. Up to 0.4.0 the scan used the estimate even after you set an episode, which could put τ far past your progress (episode 7 of Breaking Bad → τ = 37; `research/progress/protection.md`).
 - **Decision:** a passage at your progress τ is masked when
 
-  P(spoiler) = σ(a0 + a1·T) × σ(c0 + c1·F) > 0.128
+  P(spoiler) = σ(a0 + a1·T) × σ(c0 + c1·F + c2·PN) > 0.142   (balanced; strict 0.107, relaxed 0.236)
 
   - T asks "is it about the story?". It is the mean spoiler weight of the words, learned from 1,674 spoiler-tagged Reddit comments (*revealed*, *died* and *flashback* score high; *beautiful* and *music* score low).
-  - F asks "is that story after τ?". It is the mean log ratio of each word's frequency in summaries of later episodes vs. episodes up to τ. Fan nicknames are expanded first ("chicken man" → Gus Fring).
-  - Plot you have already watched has a high T but a low F, so it stays visible. Click a masked passage to reveal it.
+  - F and PN ask "is that story after τ?". F is the mean log ratio of each word's frequency in summaries of later episodes vs. episodes up to τ. PN is the log-odds that the passage's word pairs are new: pairs that no summary sentence up to τ uses together (*bathroom + grass*, i.e. the Leaves of Grass scene, first appears in episode 54 of Breaking Bad). Fan nicknames are expanded first ("chicken man" → Gus Fring).
+  - Plot you have already watched has a high T but a low F and PN, so it stays visible. Click a masked passage to reveal it; the label says which later episode it seems to come from and which word pair is new.
+  - **遮蔽強度** (sensitivity) in the popup picks the threshold. Measured on shows left out of training: strict masks 67% of spoiler-tagged comments and 41% of already-watched plot sentences, balanced 56% and 33%, relaxed 31% and 16%.
   - The weights and the way they were fitted are in `research/real/README.md`.
 - **Pages with no known show:** only the first factor, σ(a0 + a1·T) > 0.245.
 
