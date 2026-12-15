@@ -8,7 +8,8 @@ SpoilerGuard estimates which episode of a show you have reached, compares page t
 extension/            the browser extension (load this folder)
   manifest.json
   spoiler_core.js     progress-aware scoring, shared with the offline evaluation
-  progress_guard.js   page scanning, progress estimate, masking, alert
+  progress_core.js    which episode to protect from (viewer progress), shared with the tests
+  progress_guard.js   page scanning, masking, alert
   popup.*             choose a show and set your progress
   background.js       serves the episode catalog
   episode_catalog.json  generated: episode text, season lengths, nicknames
@@ -26,6 +27,7 @@ research/
   rq1/                RQ1: can conventional classifiers detect implicit spoilers?
   progress/           progress-aware scoring: method notes, offline evaluation, results
   real/               real Reddit data: dataset, experiments, the shipped model
+tests/                unit tests (node --test) and an end-to-end browser test (tests/e2e/)
 data/                 raw datasets (not in git; see below)
 ```
 
@@ -39,18 +41,30 @@ data/                 raw datasets (not in git; see below)
 ## How it works
 
 - **Show and episode detection:** from the page URL, title and main heading (`S2E5`, `Episode 12`, show names and aliases).
-- **Progress estimate:** a prior that favours older episodes, updated by confirmed progress (popup or alert button) and by reading an episode page for 20 seconds. Scanning uses a cautious estimate (20th percentile).
+- **Progress:** the scan masks plot after τ, the episode you set in the popup (or with the alert's 「我看過第 X 集」 button). Without a set episode it uses a cautious estimate from the episode pages you stayed on for 20 seconds (20th percentile of a Bayesian estimate, never above the highest such page); with no evidence at all it protects the whole show. See `extension/progress_core.js`. Up to 0.4.0 the scan used the estimate even after you set an episode, which could put τ far past your progress (episode 7 of Breaking Bad → τ = 37; `research/progress/protection.md`).
 - **Decision:** a passage at your progress τ is masked when
 
-  P(spoiler) = σ(a0 + a1·T) × σ(c0 + c1·F) > 0.128
+  P(spoiler) = σ(a0 + a1·T) × σ(c0 + c1·F + c2·PN) > 0.142   (balanced; strict 0.107, relaxed 0.236)
 
   - T asks "is it about the story?". It is the mean spoiler weight of the words, learned from 1,674 spoiler-tagged Reddit comments (*revealed*, *died* and *flashback* score high; *beautiful* and *music* score low).
-  - F asks "is that story after τ?". It is the mean log ratio of each word's frequency in summaries of later episodes vs. episodes up to τ. Fan nicknames are expanded first ("chicken man" → Gus Fring).
-  - Plot you have already watched has a high T but a low F, so it stays visible. Click a masked passage to reveal it.
+  - F and PN ask "is that story after τ?". F is the mean log ratio of each word's frequency in summaries of later episodes vs. episodes up to τ. PN is the log-odds that the passage's word pairs are new: pairs that no summary sentence up to τ uses together (*bathroom + grass*, i.e. the Leaves of Grass scene, first appears in episode 54 of Breaking Bad). Fan nicknames are expanded first ("chicken man" → Gus Fring).
+  - Plot you have already watched has a high T but a low F and PN, so it stays visible. Click a masked passage to reveal it; the label says which later episode it seems to come from and which word pair is new.
+  - **遮蔽強度** (sensitivity) in the popup picks the threshold. Measured on shows left out of training: strict masks 67% of spoiler-tagged comments and 41% of already-watched plot sentences, balanced 56% and 33%, relaxed 31% and 16%.
   - The weights and the way they were fitted are in `research/real/README.md`.
 - **Pages with no known show:** only the first factor, σ(a0 + a1·T) > 0.245.
 
 Automatic scanning runs on IMDb and Reddit. On other sites, open the popup and choose **掃描目前頁面** (scan this page).
+
+## Tests
+
+```
+node --test                                    # unit tests in tests/
+node research/progress/protection.mjs          # which episode the scan protects from, 0.4.0 vs now
+npm install --no-save playwright && npx playwright install chromium
+node tests/e2e/extension.e2e.mjs               # loads extension/ in Chromium and checks the masks on a Reddit-style page
+```
+
+The end-to-end test never contacts Reddit: it answers every `https://www.reddit.com/` request with a fixture page (a Breaking Bad episode-7 thread with a reaction, two comments about episode 7 and three about later episodes). Branded Google Chrome 137+ ignores `--load-extension`; use Playwright's Chromium or Chrome for Testing (`SG_CHROME=/path/to/chrome`).
 
 ## Research
 

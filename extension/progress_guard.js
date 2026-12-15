@@ -3,7 +3,8 @@
   window.__spoilerGuardProgressReady = true;
 
   const MARK = "data-spoilerguard";
-  const Core = globalThis.SpoilerCore;   // extension/spoiler_core.js, loaded before this script
+  const Core = globalThis.SpoilerCore;       // extension/spoiler_core.js, loaded before this script
+  const Progress = globalThis.ProgressCore;  // extension/progress_core.js, loaded before this script
   let catalog = null;
   const indexCache = new Map();
   let lastResults = [];
@@ -43,20 +44,22 @@
     const saved = await chrome.storage.local.get({ activeShow: "", progressByShow: {} });
     const pageText = normalize([location.href, document.title, document.querySelector("h1")?.innerText || ""].join(" "));
     const showId = findShow(pageText, data.shows) || ((saved.activeShow && data.shows[saved.activeShow]) ? saved.activeShow : "");
-    if (!showId) return { showId: "", showTitle: "", episode: 0, estimate: 0, safeProgress: 0, confidence: 0, known: false };
+    if (!showId) return { showId: "", showTitle: "", episode: 0, estimate: 0, safeProgress: 0, basis: "none", confidence: 0, known: false };
 
     const show = data.shows[showId];
     const episode = findEpisode(showId, pageText, show);
     const state = (saved.progressByShow || {})[showId] || { confirmed: 0, events: [] };
-    const estimate = estimateProgress(show, state);
+    // safeProgress = the tau the scan uses (extension/progress_core.js): the confirmed episode when there is one.
+    const guard = Progress.protection(show, state);
     const context = {
       showId,
       showTitle: show.title,
       episode,
       url: location.href,
-      estimate: estimate.median,
-      safeProgress: estimate.safe,
-      confidence: estimate.confidence,
+      estimate: Progress.displayEstimate(show, state),
+      safeProgress: guard.episode,
+      basis: guard.basis,
+      confidence: guard.basis === "confirmed" ? 1 : Progress.estimateProgress(show, state).confidence,
       known: Boolean(state.confirmed || (state.events || []).length)
     };
     activeContext = context;
@@ -95,58 +98,6 @@
     return Number(match[1]);
   }
 
-  function estimateProgress(show, state) {
-    const ids = show.episodes.map((item) => item.number);
-    if (!ids.length) return { median: 0, safe: 0, confidence: 0 };
-    const max = ids.at(-1);
-    const possibilities = [0, ...ids];
-    const survival = (episode) => {
-      if (episode <= 0) return 1;
-      const ageDays = Math.max(0, max - episode) * 7;
-      return 0.7 * (1 - Math.exp(-ageDays / 120));
-    };
-    const probabilities = possibilities.map((episode, i) => {
-      if (i === 0) return Math.max(0.01, 1 - survival(ids[0]));
-      const next = ids[i] ?? max + 1;
-      return Math.max(0.001, survival(episode) - (i < ids.length ? survival(next) : 0));
-    });
-    const confirmed = Number(state.confirmed) || 0;
-    let total = 0;
-    const events = (state.events || []).slice(-40);
-    for (let i = 0; i < possibilities.length; i++) {
-      const episode = possibilities[i];
-      let weight = episode < confirmed ? 0 : probabilities[i];
-      for (const event of events) {
-        const seen = episode >= event.episode;
-        const p = event.kind === "confirmed" ? 0.995 : 0.68;
-        weight *= seen ? p : 1 - p;
-      }
-      probabilities[i] = weight;
-      total += weight;
-    }
-    if (!total) return { median: confirmed, safe: confirmed, confidence: 1 };
-    let cumulative = 0;
-    let median = confirmed;
-    let safe = confirmed;
-    let medianSet = false;
-    let safeSet = false;
-    for (let i = 0; i < possibilities.length; i++) {
-      probabilities[i] /= total;
-      cumulative += probabilities[i];
-      if (!medianSet && cumulative >= 0.5) {
-        median = possibilities[i];
-        medianSet = true;
-      }
-      if (!safeSet && cumulative >= 0.2) {
-        safe = possibilities[i];
-        safeSet = true;
-      }
-    }
-    const entropy = -probabilities.reduce((sum, p) => sum + (p ? p * Math.log(p) : 0), 0);
-    const confidence = Math.max(0, Math.min(1, 1 - entropy / Math.log(probabilities.length)));
-    return { median, safe, confidence };
-  }
-
   async function recordBrowsing(context) {
     if (!context.showId || !context.episode) return;
     const key = "browse:" + context.showId + ":" + location.pathname;
@@ -181,27 +132,27 @@
     return indexCache.get(showId);
   }
 
-  // Decision rule (research/REPORT.md, research/real/results.md):
-  //   known show   : P = sigma(a0 + a1*T(s)) * sigma(c0 + c1*F(s, tau))   "is it about the story?" x "is that story after tau?"
-  //   unknown show : P = sigma(a0 + a1*T(s))                                only the first question can be asked
-  // T = spoiler-language score (Naive Bayes, learned from Reddit spoiler tags), F = future-vs-past score from the summaries.
+  // Decision rule (research/REPORT.md, research/real/results.md), SpoilerCore.spoilerScore:
+  //   known show   : P = sigma(a0 + a1*T(s)) * sigma(bias + w_F*F + w_U*U + w_PN*PN)   "is it about the story?" x "is that story after tau?"
+  //   unknown show : P = sigma(a0 + a1*T(s))                                            only the first question can be asked
+  // T = spoiler-language score (Naive Bayes, learned from Reddit spoiler tags), F = future-vs-past score from the summaries,
+  // U / PN = log-odds of new vs. already-used words / word pairs (new = first used in the summaries after tau).
+  // The threshold follows the sensitivity setting.
   // Without spoiler_model.js it falls back to the calibrated-threshold rule and the IMDb classifier.
-  function judge(text, showId, show, progress) {
+  function judge(text, showId, show, progress, sensitivity) {
     const M = globalThis.SG_SPOILER_MODEL;
     if (show) {
       const index = showIndex(showId, show);
       if (M) {
-        const T = Core.languageScore(text, M.weights);
-        const F = Core.spoil(text, index, progress).score;
-        const p = Core.spoilerProbability(T, F, M);
-        return p > M.threshold ? { episode: Core.likelyEpisode(text, index, progress), score: p } : null;
+        const r = Core.spoilerScore(text, index, progress, M, { threshold: M.presets?.[sensitivity] ?? M.threshold });
+        return r.flag ? { episode: Core.likelyEpisode(text, index, progress), score: r.p, newPairs: r.newPairs || [] } : null;
       }
       const verdict = Core.assess(text, index, progress);
       return verdict?.spoiler ? { episode: verdict.episode, score: verdict.score } : null;
     }
     if (M) {
-      const p = Core.spoilerProbability(Core.languageScore(text, M.weights), null, M);
-      return p > M.textOnlyThreshold ? { episode: 0, score: p } : null;
+      const r = Core.spoilerScore(text, null, 0, M);
+      return r.flag ? { episode: 0, score: r.p } : null;
     }
     if (globalThis.SG_MODEL) {
       const probability = predict(text, globalThis.SG_MODEL);
@@ -240,19 +191,20 @@
     const candidates = new Set();
     if (document.body) collectCandidates(document.body, candidates);
     const hits = [];
-    const savedProgress = await chrome.storage.local.get({ progressByShow: {} });
-    const state = savedProgress.progressByShow?.[context.showId] || { confirmed: 0, events: [] };
-    const progress = context.safeProgress || state.confirmed || 0;
+    const progress = context.safeProgress;   // never above the viewer's confirmed episode (progress_core.js)
+    const { sensitivity } = await chrome.storage.local.get({ sensitivity: "balanced" });
     for (const node of candidates) {
       if (node.closest("header, nav, footer, aside")) continue;
       const text = String(node.innerText || node.textContent || "").trim();
       if (text.length < 45 || text.length > 5000) continue;
-      const result = judge(text, context.showId, show, progress);
+      const result = judge(text, context.showId, show, progress, sensitivity);
       if (!result) continue;
       node.setAttribute(MARK, "true");
       node.setAttribute("data-sg-episode", String(result.episode));
+      // Explain with the word pair the story only joins later, when there is one ("heisenberg + bathroom 第 54 集").
+      const pair = result.newPairs?.[0];
       node.setAttribute("data-sg-reason", show
-        ? "可能涉及 " + context.showTitle + " 第 " + result.episode + " 集以後的劇情"
+        ? "可能涉及 " + context.showTitle + " 第 " + result.episode + " 集以後的劇情" + (pair ? "（「" + pair[0] + " + " + pair[1] + "」第 " + pair[2] + " 集才一起出現）" : "")
         : "模型判定可能含劇透");
       node.classList.add("sg-spoiler");
       hits.push({ node, episode: result.episode, score: result.score });
@@ -299,8 +251,13 @@
       "<style>:host{all:initial}.backdrop{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:start center;padding:9vh 16px 16px;background:rgba(14,25,19,.42);font:14px/1.5 system-ui,sans-serif}.card{width:min(430px,calc(100vw - 32px));padding:22px;border-radius:16px;background:#fff;color:#202722;box-shadow:0 18px 60px rgba(0,0,0,.28)}h2{margin:0 0 8px;font-size:18px}p{margin:0 0 14px;color:#526058}.actions{display:flex;gap:8px;flex-wrap:wrap}button{border:0;border-radius:8px;padding:9px 14px;background:#28634c;color:white;font:inherit;font-weight:650;cursor:pointer}.secondary{background:#e9eee9;color:#26392e}</style>",
       "<div class='backdrop' role='dialog' aria-modal='true'><section class='card'><h2>SpoilerGuard 遮住了可能的後續劇情</h2><p class='summary'></p><div class='actions'><button class='seen' type='button'>我看過這集</button><button class='close secondary' type='button'>繼續閱讀</button></div></section></div>"
     ].join("");
+    const basis = {
+      confirmed: "依你設定的進度，遮住第 " + context.safeProgress + " 集以後的劇情",
+      browsing: "尚未設定進度；依瀏覽紀錄保守地遮住第 " + context.safeProgress + " 集以後的劇情",
+      none: "尚未設定進度，先遮住整部作品的劇情；在工具列設定看到第幾集，就只會遮後續集數"
+    }[context.basis] || "";
     const summary = context.showTitle
-      ? "估計進度約第 " + context.estimate + " 集；先用較保守的第 " + context.safeProgress + " 集做保護。遮住 " + hits.length + " 則內容。"
+      ? basis + "。遮住 " + hits.length + " 則內容。"
       : "遮住 " + hits.length + " 則可能含劇透的內容。";
     shadow.querySelector(".summary").textContent = summary;
     const seenButton = shadow.querySelector(".seen");

@@ -1,13 +1,43 @@
 {
- "formula": "P(spoiler | s, tau) = sigma(a0 + a1*T(s)) * sigma(c0 + c1*F(s, tau)), sigma(x) = 1/(1+exp(-x)); unknown show: sigma(a0 + a1*T(s))",
+ "formula": "P(spoiler | s, tau) = sigma(a0 + a1*T(s)) * sigma(bias + sum_k future[k] * x_k(s, tau)), sigma(x) = 1/(1+exp(-x)); unknown show: sigma(a0 + a1*T(s))",
  "a0": -0.8625627819194825,
  "a1": 4.737913040373473,
- "c0": -0.049031567662409105,
- "c1": 2.8243389782149873,
- "threshold": 0.12833414507280946,
+ "future": {
+  "bias": 0.010389372248758376,
+  "F": 2.1811917562538436,
+  "PN": 0.5191938799820296
+ },
+ "threshold": 0.14212876848346825,
+ "presets": {
+  "strict": 0.10693781834376177,
+  "balanced": 0.14212876848346825,
+  "relaxed": 0.23559278277996104
+ },
+ "presetRates": {
+  "strict": {
+   "spoilers": 0.6734778056265648,
+   "safe": 0.3352075648707201,
+   "futurePlot": 0.8391761187108049,
+   "pastPlot": 0.4083726871621733
+  },
+  "balanced": {
+   "spoilers": 0.5641752192757494,
+   "safe": 0.22995622388935796,
+   "futurePlot": 0.7719307262821477,
+   "pastPlot": 0.3264096167581673
+  },
+  "relaxed": {
+   "spoilers": 0.31299378040588177,
+   "safe": 0.06949415958644072,
+   "futurePlot": 0.5406441081615407,
+   "pastPlot": 0.1582541999125693
+  }
+ },
  "textOnlyThreshold": 0.2447591718626382,
  "T": "mean over the passage's words of log P(w|spoiler)/P(w|safe), Naive Bayes add-1, learned from Reddit spoiler tags",
  "F": "SpoilerCore.spoil score: mean over words of log P(w|future summaries)/P(w|past summaries), add-0.5 smoothing",
+ "U": "SpoilerCore.novelty U: share of the passage's known words that the summaries first use after tau",
+ "PN": "SpoilerCore.novelty PN: share of the passage's known distinctive word pairs first used together (one summary sentence) after tau",
  "most_spoiler_like_words": [
   [
    "revealed",

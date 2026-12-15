@@ -68,47 +68,80 @@ Chance level: ROC-AUC 0.5, PR-AUC 0.253 (share of spoiler passages).
 
 R = the Reddit test above. P = 6,546 summary sentences (4 per episode), each scored for viewers at 25%, 50% and 75% of its show, labelled spoiler when its episode is after the viewer; the sentence's own episode is held out of every model. P asks whether the model can tell past plot from future plot, which R barely covers (safe Reddit comments are mostly reactions). Mean ROC-AUC over the held-out shows:
 
-| Model | R | P | mean | R: spoilers flagged | R: safe flagged | P: future plot flagged | P: past plot flagged |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| T only | 0.747 | 0.509 | 0.628 | – | – | – | – |
-| F_top only | 0.649 | 0.746 | 0.697 | – | – | – | – |
-| L: T + F_top, fitted on Reddit only | 0.774 | 0.666 | 0.720 | 0.641 | 0.246 | 0.801 | 0.608 |
-| L: T + F_top, fitted on Reddit + plot sentences | 0.763 | 0.710 | 0.736 | 0.673 | 0.275 | 0.774 | 0.507 |
-| L: T + F_top + T*F_top, fitted on Reddit + plot sentences | 0.764 | 0.711 | 0.737 | 0.668 | 0.268 | 0.769 | 0.498 |
-| L: T + F_sum, fitted on Reddit + plot sentences | 0.720 | 0.783 | 0.751 | 0.604 | 0.274 | 0.786 | 0.391 |
-| L: T + F_top + F_sum, fitted on Reddit only | 0.775 | 0.703 | 0.739 | 0.661 | 0.247 | 0.825 | 0.582 |
-| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_top + c2 F_sum) | 0.717 | 0.781 | 0.749 | 0.561 | 0.235 | 0.768 | 0.349 |
-| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum) | 0.719 | 0.782 | 0.750 | 0.559 | 0.230 | 0.769 | 0.347 |
-| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_top) | 0.768 | 0.688 | 0.728 | 0.680 | 0.273 | 0.809 | 0.576 |
-| L: T + Fi_top, fitted on Reddit + plot sentences | 0.748 | 0.667 | 0.708 | 0.730 | 0.377 | 0.827 | 0.677 |
-| L: T + Fi_top + Fi_sum, fitted on Reddit + plot sentences | 0.726 | 0.755 | 0.741 | 0.606 | 0.286 | 0.791 | 0.447 |
-| L: T + F_cal, fitted on Reddit + plot sentences | 0.749 | 0.694 | 0.722 | 0.615 | 0.279 | 0.754 | 0.517 |
-| L: T + Q_top + Q_sum, fitted on Reddit + plot sentences | 0.742 | 0.749 | 0.746 | 0.665 | 0.322 | 0.855 | 0.554 |
-| L: T + F_top + F_sum, fitted on Reddit + plot sentences | 0.738 | 0.780 | 0.759 | 0.624 | 0.273 | 0.774 | 0.380 |
+| Model | R | P | mean | R: spoilers flagged | R: safe flagged | P: future plot flagged | P: past plot flagged | P: recent past plot flagged |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| T only | 0.747 | 0.509 | 0.628 | – | – | – | – | – |
+| F_top only | 0.649 | 0.746 | 0.697 | – | – | – | – | – |
+| L: T + F_top, fitted on Reddit only | 0.774 | 0.666 | 0.720 | 0.641 | 0.246 | 0.801 | 0.608 | 0.719 |
+| L: T + F_top, fitted on Reddit + plot sentences | 0.763 | 0.710 | 0.736 | 0.673 | 0.275 | 0.774 | 0.507 | 0.621 |
+| L: T + F_top + T*F_top, fitted on Reddit + plot sentences | 0.764 | 0.711 | 0.737 | 0.668 | 0.268 | 0.769 | 0.498 | 0.622 |
+| L: T + F_sum, fitted on Reddit + plot sentences | 0.720 | 0.783 | 0.751 | 0.604 | 0.274 | 0.786 | 0.391 | 0.588 |
+| L: T + F_top + F_sum, fitted on Reddit only | 0.775 | 0.703 | 0.739 | 0.661 | 0.247 | 0.825 | 0.582 | 0.721 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_top + c2 F_sum) | 0.717 | 0.781 | 0.749 | 0.561 | 0.235 | 0.768 | 0.349 | 0.573 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum) | 0.719 | 0.782 | 0.750 | 0.559 | 0.230 | 0.769 | 0.347 | 0.573 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_top) | 0.768 | 0.688 | 0.728 | 0.680 | 0.273 | 0.809 | 0.576 | 0.682 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum + c2 PN) | 0.727 | 0.795 | 0.761 | 0.564 | 0.230 | 0.772 | 0.326 | 0.538 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum + c2 U_nov + c3 PN) | 0.729 | 0.797 | 0.763 | 0.602 | 0.259 | 0.785 | 0.334 | 0.550 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum + c2 F_sem) | 0.725 | 0.800 | 0.763 | 0.580 | 0.241 | 0.792 | 0.330 | 0.552 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum + c2 U_nov + c3 PN + c4 F_sem) | 0.733 | 0.807 | 0.770 | 0.586 | 0.234 | 0.784 | 0.303 | 0.528 |
+| L: T + Fi_top, fitted on Reddit + plot sentences | 0.748 | 0.667 | 0.708 | 0.730 | 0.377 | 0.827 | 0.677 | 0.755 |
+| L: T + Fi_top + Fi_sum, fitted on Reddit + plot sentences | 0.726 | 0.755 | 0.741 | 0.606 | 0.286 | 0.791 | 0.447 | 0.588 |
+| L: T + F_cal, fitted on Reddit + plot sentences | 0.749 | 0.694 | 0.722 | 0.615 | 0.279 | 0.754 | 0.517 | 0.618 |
+| L: T + Q_top + Q_sum, fitted on Reddit + plot sentences | 0.742 | 0.749 | 0.746 | 0.665 | 0.322 | 0.855 | 0.554 | 0.688 |
+| L: T + F_top + F_sum, fitted on Reddit + plot sentences | 0.738 | 0.780 | 0.759 | 0.624 | 0.273 | 0.774 | 0.380 | 0.567 |
 
-The flagged columns use the F1-best threshold on the training rows of each fold.
+The flagged columns use the F1-best threshold on the training rows of each fold. Recent past plot = sentences from the episode the viewer just watched or the two before it.
+
+## Same recall, less masking of watched plot
+
+Each product model's held-out scores pooled over the evaluation shows, read at the recall the 0.4.0 model reaches with its own thresholds. This compares rankings at one operating point; the F1-best thresholds above can land at different points.
+
+| Model | P: past plot masked at the 0.4.0 future-plot recall | P: recent past plot masked, same threshold | R: safe comments flagged at the 0.4.0 spoiler recall |
+|---|---:|---:|---:|
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_top + c2 F_sum) | 0.296 | 0.496 | 0.221 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum) | 0.296 | 0.504 | 0.223 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_top) | 0.487 | 0.653 | 0.184 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum + c2 PN) | 0.272 | 0.456 | 0.203 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum + c2 U_nov + c3 PN) | 0.275 | 0.476 | 0.206 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum + c2 F_sem) | 0.251 | 0.472 | 0.207 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum + c2 U_nov + c3 PN + c4 F_sem) | 0.232 | 0.448 | 0.193 |
+
+## Sensitivity presets
+
+Thresholds chosen on the training rows of each fold, rates on the held-out show (means). strict: at least 70% of training spoiler tags caught; balanced: F1-best; relaxed: at most 15% of training past-plot sentences masked.
+
+| Model | Preset | R: spoilers flagged | R: safe flagged | P: future plot flagged | P: past plot flagged | P: recent past plot flagged |
+|---|---|---:|---:|---:|---:|---:|
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum) | strict | 0.669 | 0.351 | 0.844 | 0.459 | 0.646 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum) | balanced | 0.559 | 0.230 | 0.769 | 0.347 | 0.573 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum) | relaxed | 0.300 | 0.066 | 0.523 | 0.152 | 0.288 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum + c2 PN) | strict | 0.673 | 0.335 | 0.839 | 0.408 | 0.618 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum + c2 PN) | balanced | 0.564 | 0.230 | 0.772 | 0.326 | 0.538 |
+| Product: sigma(a0 + a1 T) * sigma(c0 + c1 F_sum + c2 PN) | relaxed | 0.313 | 0.069 | 0.541 | 0.158 | 0.284 |
 
 ## Final model (fitted on all shows)
 
 ```
-P(spoiler | s, tau) = sigma(-0.863 + 4.738 * T(s)) * sigma(-0.049 + 2.824 * F(s, tau))
-flag when P > 0.128
+P(spoiler | s, tau) = sigma(-0.863 + 4.738 * T(s)) * sigma(0.010 + 2.181 * F + 0.519 * PN)
+flag when P > 0.142 (presets: strict 0.107, balanced 0.142, relaxed 0.236)
 unknown show: P = sigma(-0.863 + 4.738 * T(s)), flag when P > 0.245
 ```
 
+F = SpoilerCore.spoil, U and PN = SpoilerCore.novelty (F_sum, PN in the tables above).
+
 Weights per held-out fold (stability check):
 
-| Held-out show | a0 | a1 (T) | c0 | c1 (F) | threshold |
-|---|---:|---:|---:|---:|---:|
-| attack_on_titan | -0.862 | 4.709 | 0.024 | 2.791 | 0.139 |
-| demon_slayer_kimetsu_no_yaiba | -0.860 | 4.566 | -0.078 | 2.809 | 0.124 |
-| dr_stone | -0.850 | 4.733 | -0.056 | 2.809 | 0.148 |
-| kaguya_sama_love_is_war | -0.860 | 4.531 | -0.054 | 2.935 | 0.140 |
-| mob_psycho_100 | -0.862 | 4.667 | -0.069 | 2.864 | 0.142 |
-| my_hero_academia | -0.848 | 4.402 | -0.072 | 2.505 | 0.137 |
-| spy_x_family | -0.851 | 4.617 | -0.065 | 2.912 | 0.131 |
+| Held-out show | a0 | a1 (T) | c0 | F_sum | PN | threshold |
+|---|---:|---:|---:|---:|---:|---:|
+| attack_on_titan | -0.862 | 4.709 | 0.101 | 2.125 | 0.553 | 0.134 |
+| demon_slayer_kimetsu_no_yaiba | -0.860 | 4.566 | -0.024 | 2.197 | 0.494 | 0.137 |
+| dr_stone | -0.850 | 4.733 | 0.005 | 2.151 | 0.514 | 0.150 |
+| kaguya_sama_love_is_war | -0.860 | 4.531 | 0.008 | 2.283 | 0.511 | 0.136 |
+| mob_psycho_100 | -0.862 | 4.667 | -0.018 | 2.204 | 0.534 | 0.137 |
+| my_hero_academia | -0.848 | 4.402 | -0.018 | 1.981 | 0.505 | 0.140 |
+| spy_x_family | -0.851 | 4.617 | -0.007 | 2.258 | 0.522 | 0.140 |
 
-Cross-check on the 72-row RQ1 implicit-spoiler test set (written examples, not Reddit): ROC-AUC T 0.620, F 0.467, final model 0.564; at the shipped threshold it flags 15/24 spoilers and 24/48 safe rows.
+Cross-check on the 72-row RQ1 implicit-spoiler test set (written examples, not Reddit): ROC-AUC T 0.620, F 0.467, final model 0.570; at the shipped threshold it flags 14/24 spoilers and 23/48 safe rows.
 
 Words (used in at least 20 passages) with the highest spoiler weight log P(w|spoiler)/P(w|safe): revealed (1.96), chapter (1.90), bakugou (1.71), adapted (1.59), current (1.59), we'll (1.51), later (1.48), vs (1.45), red (1.37), uses (1.35), exam (1.35), arc (1.32), backstory (1.31), date (1.26), gentle (1.24), gets (1.24), reaction (1.17), home (1.15), upper (1.15), died (1.10), preview (1.10), flashback (1.08), turned (1.08), overhaul (1.02), chapters (1.02).
 
