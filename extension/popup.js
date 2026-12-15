@@ -24,7 +24,7 @@ async function initialize() {
     currentTab = tab || null;
     if (currentTab?.id && /^https?:/.test(currentTab.url || "")) {
       try {
-        await chrome.scripting.executeScript({ target: { tabId: currentTab.id }, files: ["model.js", "spoiler_core.js", "spoiler_model.js", "progress_guard.js"] });
+        await chrome.scripting.executeScript({ target: { tabId: currentTab.id }, files: ["model.js", "spoiler_core.js", "progress_core.js", "spoiler_model.js", "progress_guard.js"] });
         pageContext = await chrome.tabs.sendMessage(currentTab.id, { type: "SG_GET_CONTEXT" });
       } catch {
         pageContext = {};
@@ -34,11 +34,14 @@ async function initialize() {
     const initial = pageContext.showId || saved.activeShow || "";
     if (initial && catalog.shows[initial]) showSelect.value = initial;
     await loadShow();
-    if (pageContext.showTitle && pageContext.confidence < 0.2) {
-      estimateText.textContent = "目前線索不足以確定進度。告訴我已看到哪一集，可避免遮住太多或放過後續劇情。";
-    } else if (pageContext.showTitle) {
-      const pos = pageContext.estimate ? "估計看到第 " + pageContext.estimate + " 集" : "尚未累積足夠的觀看線索";
-      estimateText.textContent = "目前頁面辨識為 " + pageContext.showTitle + "；" + pos + "。為避免暴雷，會用較保守的進度保護。";
+    if (pageContext.showTitle) {
+      // pageContext.safeProgress is the episode the scan protects from (extension/progress_core.js).
+      const basis = {
+        confirmed: "依你設定的第 " + pageContext.safeProgress + " 集，遮住之後的劇情。",
+        browsing: "尚未設定進度，依瀏覽紀錄保守地遮住第 " + pageContext.safeProgress + " 集以後的劇情。告訴我看到第幾集，可以遮得更準。",
+        none: "尚未設定進度，會遮住整部作品的劇情。告訴我看到第幾集，就只遮後續集數。"
+      }[pageContext.basis] || "";
+      estimateText.textContent = "目前頁面辨識為 " + pageContext.showTitle + "；" + basis;
     }
     updateCurrentButton();
   } catch {
