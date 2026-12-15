@@ -1,37 +1,87 @@
 # SpoilerGuard
 
-SpoilerGuard estimates which episode you have likely seen, compares page text with later episode summaries, and hides passages that look like future plot details. Episode analysis and progress data stay in the browser.
+SpoilerGuard estimates which episode of a show you have reached, compares page text with summaries of later episodes, and hides passages that look like future plot. Everything runs in the browser; progress data stays on the device.
 
-## Install in Edge
+## Project layout
 
-1. Open edge://extensions.
-2. Enable Developer mode.
-3. Choose Load unpacked and select this folder.
-4. After code changes, use the extension reload icon and refresh the open page.
+```
+extension/            the browser extension (load this folder)
+  manifest.json
+  spoiler_core.js     progress-aware scoring, shared with the offline evaluation
+  progress_guard.js   page scanning, progress estimate, masking, alert
+  popup.*             choose a show and set your progress
+  background.js       serves the episode catalog
+  episode_catalog.json  generated: episode text, season lengths, nicknames
+  spoiler_model.js    generated: decision rule weights (research/real/experiment.mjs)
+  model.js            generated: old IMDb classifier, used only if spoiler_model.js is missing
+scripts/              build the generated files
+  fetch_wikipedia_summaries.py   -> sources/wikipedia_episode_summaries.json
+  build_catalog.py               -> extension/episode_catalog.json
+  crawl_reddit.py, arctic_shift.py  -> data/reddit/ (Reddit episode-discussion threads, network)
+  train_classifier.py            -> extension/model.js (needs the IMDb dataset)
+sources/              inputs to the catalog that are kept in git
+  wikipedia_episode_summaries.json   CC BY-SA 4.0, from English Wikipedia
+  aliases.json                       fan nicknames per show
+research/
+  rq1/                RQ1: can conventional classifiers detect implicit spoilers?
+  progress/           progress-aware scoring: method notes, offline evaluation, results
+  real/               real Reddit data: dataset, experiments, the shipped model
+data/                 raw datasets (not in git; see below)
+```
 
-## How progress works
+## Install in Edge or Chrome
 
-- The extension recognizes works from page titles, headings, and URLs.
-- A prior favors older episodes as more likely to have been watched. Reading an episode-specific page for 20 seconds adds a weaker browsing signal to the local Bayesian estimate.
-- The popup lets you choose a catalog work and set your confirmed episode. On a recognized episode page, you can mark that episode as watched directly.
-- The spoiler score compares how likely a passage's terms are under summaries after your conservative progress estimate versus summaries up to that point.
-- The extension masks likely future plot details. Click a mask to reveal it. If you confirm that you have seen a flagged episode, progress is updated and the page is rescanned.
+1. Open `edge://extensions` (or `chrome://extensions`).
+2. Turn on Developer mode.
+3. Choose **Load unpacked** and select the `extension` folder.
+4. After pulling changes, click the extension's reload icon and refresh open pages. You do not need to remove and re-add it.
 
-## Current scope
+## How it works
 
-- The episode-summary catalog includes 13 works and 496 episode summaries from the supplied Reddit dataset.
-- Automatic scanning is enabled on IMDb and Reddit. The episode-aware model works only for works found in the bundled catalog.
-- On pages without a catalog match, a general IMDb review classifier is used as a fallback.
-- Page layouts and wording affect detection. The progress estimate and spoiler score are hints, not guarantees.
+- **Show and episode detection:** from the page URL, title and main heading (`S2E5`, `Episode 12`, show names and aliases).
+- **Progress estimate:** a prior that favours older episodes, updated by confirmed progress (popup or alert button) and by reading an episode page for 20 seconds. Scanning uses a cautious estimate (20th percentile).
+- **Decision:** a passage at your progress τ is masked when
 
-## Rebuild local data
+  P(spoiler) = σ(a0 + a1·T) × σ(c0 + c1·F) > 0.128
 
-The extension loads episode_catalog.json. To regenerate it from the supplied source data, keep the original dataset at data/archive (1)/matching/handlabeled_only/summaries.json and run:
+  - T asks "is it about the story?". It is the mean spoiler weight of the words, learned from 1,674 spoiler-tagged Reddit comments (*revealed*, *died* and *flashback* score high; *beautiful* and *music* score low).
+  - F asks "is that story after τ?". It is the mean log ratio of each word's frequency in summaries of later episodes vs. episodes up to τ. Fan nicknames are expanded first ("chicken man" → Gus Fring).
+  - Plot you have already watched has a high T but a low F, so it stays visible. Click a masked passage to reveal it.
+  - The weights and the way they were fitted are in `research/real/README.md`.
+- **Pages with no known show:** only the first factor, σ(a0 + a1·T) > 0.245.
 
-    python build_catalog.py
+Automatic scanning runs on IMDb and Reddit. On other sites, open the popup and choose **掃描目前頁面** (scan this page).
 
-The dataset files themselves are not needed after the catalog has been generated.
+## Research
 
-The fallback text classifier can be rebuilt from data/archive/IMDB_reviews.json by running:
+- `research/rq1/`: classical classifiers (Naive Bayes, logistic regression, linear SVM) on an implicit-spoiler test set. Run `python3 research/rq1/rq1_evaluation.py`; results go to `research/rq1/rq1_results.md`. IMDb conditions run only when the IMDb data is present.
+- `research/REPORT.md`: short team report on the method, equations and tuning.
+- `research/real/`: the real-data model. Run `python3 scripts/crawl_reddit.py`, `python3 research/real/build_dataset.py`, `node research/real/experiment.mjs`. Results go to `research/real/results.md`; the script also writes `extension/spoiler_model.js`.
+- `research/progress/`: offline evaluation of the progress-aware scorer against the 0.2.0 scorer. Run `node research/progress/evaluate.mjs`; results go to `research/progress/results.md`. The README there explains the method and its changes.
 
-    python train_classifier.py
+Both need only Python 3.9+ (standard library) and Node 18+.
+
+## Rebuild the generated files
+
+```
+python3 scripts/fetch_wikipedia_summaries.py   # optional: refresh Wikipedia summaries (network)
+python3 scripts/build_catalog.py               # merge Reddit + Wikipedia summaries and nicknames
+python3 scripts/train_classifier.py            # fallback classifier; needs the IMDb dataset
+```
+
+`build_catalog.py` reads the Reddit summaries from `data/archive (1)/matching/handlabeled_only/summaries.json` when it exists, and otherwise reuses the Reddit text already in the catalog, so it runs without the raw dataset.
+
+## Datasets (not in git)
+
+Place the raw datasets under `data/`:
+
+- `data/archive/IMDB_reviews.json`: IMDb spoiler reviews (for `train_classifier.py` and the RQ1 IMDb conditions).
+- `data/archive (1)/`: Reddit episode-discussion dataset (episode summaries and hand-labeled comments).
+- `data/reddit/`: written by `scripts/crawl_reddit.py` (comment text of the crawled threads).
+
+## Limits
+
+- The episode model knows 13 shows. Text that paraphrases events without the summaries' vocabulary (implicit spoilers) is mostly missed; see `research/progress/results.md`.
+- About a third of past-plot sentences are still masked (see `research/real/README.md`).
+- Masking works on whole blocks (comments, paragraphs), not single sentences.
+- Progress estimates and scores are hints, not guarantees.

@@ -3,9 +3,9 @@ import json, math, random, re
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 CORPUS = ROOT / "data" / "archive" / "IMDB_reviews.json"
-OUTPUT = ROOT / "model.js"
+OUTPUT = ROOT / "extension" / "model.js"
 TOKEN_RE = re.compile(r"(?u)\b\w\w+\b")
 
 def features(text):

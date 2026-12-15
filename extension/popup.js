@@ -24,7 +24,7 @@ async function initialize() {
     currentTab = tab || null;
     if (currentTab?.id && /^https?:/.test(currentTab.url || "")) {
       try {
-        await chrome.scripting.executeScript({ target: { tabId: currentTab.id }, files: ["model.js", "progress_guard.js"] });
+        await chrome.scripting.executeScript({ target: { tabId: currentTab.id }, files: ["model.js", "spoiler_core.js", "spoiler_model.js", "progress_guard.js"] });
         pageContext = await chrome.tabs.sendMessage(currentTab.id, { type: "SG_GET_CONTEXT" });
       } catch {
         pageContext = {};

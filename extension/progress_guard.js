@@ -3,9 +3,9 @@
   window.__spoilerGuardProgressReady = true;
 
   const MARK = "data-spoilerguard";
-  const STOP = new Set("the a an and or but if then than with from into onto about over under of to in on by for as is are was were be been being it this that these those i you we they he she them his her their our your my me do does did have has had not no so very just can could would should will may might must".split(" "));
+  const Core = globalThis.SpoilerCore;   // extension/spoiler_core.js, loaded before this script
   let catalog = null;
-  let modelCache = new Map();
+  const indexCache = new Map();
   let lastResults = [];
   let activeContext = null;
 
@@ -85,22 +85,8 @@
     if (match) {
       const season = Number(match[1]);
       const within = Number(match[2]);
-      const lengths = {
-        better_call_saul: [10, 10, 10, 10, 10, 13],
-        breaking_bad: [7, 13, 13, 13, 16],
-        game_of_thrones: [10, 10, 10, 10, 10, 10, 7, 6],
-        stranger_things: [8, 9, 8, 9],
-        attack_on_titan: [25, 12, 22, 28],
-        arcane: [9, 9],
-        demon_slayer_kimetsu_no_yaiba: [26, 18, 11, 8],
-        dr_stone: [24, 11, 22],
-        kaguya_sama_love_is_war: [12, 12, 13],
-        legend_of_korra: [12, 14, 13, 13],
-        mob_psycho_100: [12, 13, 12],
-        my_hero_academia: [13, 25, 25, 25, 25, 25, 21],
-        spy_x_family: [12, 13]
-      }[showId];
-      if (lengths) return Math.min(show.episodes.at(-1)?.number || 0, lengths.slice(0, season - 1).reduce((a, b) => a + b, 0) + within);
+      const lengths = show.seasons;   // episodes per season, from the catalog
+      if (lengths?.length) return Math.min(show.episodes.at(-1)?.number || 0, lengths.slice(0, season - 1).reduce((a, b) => a + b, 0) + within);
       return within;
     }
     match = raw.match(/\b(?:episode|ep\.?)\s*#?\s*(\d{1,3})\b/i);
@@ -186,84 +172,42 @@
     return { ok: true, episode };
   }
 
-  function makeShowModel(show) {
-    if (modelCache.has(show)) return modelCache.get(show);
-    const docs = show.episodes.map((episode) => {
-      const tokens = tokenize(episode.summary).filter((word) => !STOP.has(word));
-      const counts = new Map();
-      for (const token of tokens) counts.set(token, (counts.get(token) || 0) + 1);
-      return { episode: episode.number, counts, total: tokens.length };
-    });
-    const df = new Map();
-    for (const doc of docs) for (const term of doc.counts.keys()) df.set(term, (df.get(term) || 0) + 1);
-    const model = { docs, df, vocabularySize: Math.max(1, df.size), partitions: new Map() };
-    modelCache.set(show, model);
-    return model;
+  // Language-model index for one show, built once per page from the episode summaries.
+  function showIndex(showId, show) {
+    if (!indexCache.has(showId)) {
+      const episodes = show.episodes.map((e) => ({ number: e.number, text: Core.episodeText(e) }));
+      indexCache.set(showId, Core.buildIndex(episodes, { aliases: show.nicknames || {} }));
+    }
+    return indexCache.get(showId);
   }
 
-  function scoreCandidate(text, show, progress) {
-    const tokens = tokenize(text).filter((word) => !STOP.has(word));
-    if (tokens.length < 6) return null;
-    const query = new Map();
-    for (const token of tokens) query.set(token, (query.get(token) || 0) + 1);
-    const model = makeShowModel(show);
-    let bestEpisode = 0;
-    let bestSimilarity = 0;
-    let bestFutureLogRatio = 0;
-    let partition = model.partitions.get(progress);
-    if (!partition) {
-      const pastDocs = model.docs.filter((doc) => doc.episode <= progress);
-      const futureDocs = model.docs.filter((doc) => doc.episode > progress);
-      const pastCounts = new Map();
-      const futureCounts = new Map();
-      let pastTotal = 0;
-      let futureTotal = 0;
-      for (const doc of pastDocs) {
-        pastTotal += doc.total;
-        for (const [term, count] of doc.counts) pastCounts.set(term, (pastCounts.get(term) || 0) + count);
+  // Decision rule (research/REPORT.md, research/real/results.md):
+  //   known show   : P = sigma(a0 + a1*T(s)) * sigma(c0 + c1*F(s, tau))   "is it about the story?" x "is that story after tau?"
+  //   unknown show : P = sigma(a0 + a1*T(s))                                only the first question can be asked
+  // T = spoiler-language score (Naive Bayes, learned from Reddit spoiler tags), F = future-vs-past score from the summaries.
+  // Without spoiler_model.js it falls back to the calibrated-threshold rule and the IMDb classifier.
+  function judge(text, showId, show, progress) {
+    const M = globalThis.SG_SPOILER_MODEL;
+    if (show) {
+      const index = showIndex(showId, show);
+      if (M) {
+        const T = Core.languageScore(text, M.weights);
+        const F = Core.spoil(text, index, progress).score;
+        const p = Core.spoilerProbability(T, F, M);
+        return p > M.threshold ? { episode: Core.likelyEpisode(text, index, progress), score: p } : null;
       }
-      for (const doc of futureDocs) {
-        futureTotal += doc.total;
-        for (const [term, count] of doc.counts) futureCounts.set(term, (futureCounts.get(term) || 0) + count);
-      }
-      partition = { pastDocs, futureDocs, pastCounts, futureCounts, pastTotal, futureTotal };
-      model.partitions.set(progress, partition);
+      const verdict = Core.assess(text, index, progress);
+      return verdict?.spoiler ? { episode: verdict.episode, score: verdict.score } : null;
     }
-    const { pastDocs, futureDocs, pastCounts, futureCounts, pastTotal, futureTotal } = partition;
-    if (!futureDocs.length) return null;
-    let logSum = 0;
-    let logWeight = 0;
-    for (const [term, count] of query) {
-      if (!model.df.has(term)) continue;
-      const pastP = ((pastCounts.get(term) || 0) + 0.5) / (pastTotal + 0.5 * model.vocabularySize);
-      const futureP = ((futureCounts.get(term) || 0) + 0.5) / (futureTotal + 0.5 * model.vocabularySize);
-      const weight = Math.min(count, 3) * Math.log(1 + model.df.get(term));
-      logSum += weight * Math.log(futureP / pastP);
-      logWeight += weight;
+    if (M) {
+      const p = Core.spoilerProbability(Core.languageScore(text, M.weights), null, M);
+      return p > M.textOnlyThreshold ? { episode: 0, score: p } : null;
     }
-    const futureLogRatio = logWeight ? logSum / logWeight : 0;
-    const qNorm = Math.sqrt([...query].reduce((sum, [term, count]) => {
-      const idf = Math.log((1 + model.docs.length) / (1 + (model.df.get(term) || 0))) + 1;
-      return sum + (count * idf) ** 2;
-    }, 0));
-    for (const doc of futureDocs) {
-      let dot = 0;
-      let dNorm = 0;
-      for (const [term, count] of doc.counts) {
-        const idf = Math.log((1 + model.docs.length) / (1 + (model.df.get(term) || 0))) + 1;
-        const value = count * idf;
-        dNorm += value * value;
-        if (query.has(term)) dot += query.get(term) * idf * value;
-      }
-      const similarity = qNorm && dNorm ? dot / (qNorm * Math.sqrt(dNorm)) : 0;
-      if (similarity > bestSimilarity) {
-        bestSimilarity = similarity;
-        bestEpisode = doc.episode;
-        bestFutureLogRatio = futureLogRatio;
-      }
+    if (globalThis.SG_MODEL) {
+      const probability = predict(text, globalThis.SG_MODEL);
+      return probability >= globalThis.SG_MODEL.threshold ? { episode: 0, score: probability } : null;
     }
-    if (bestSimilarity < 0.055 || bestFutureLogRatio < 0.12) return null;
-    return { episode: bestEpisode, similarity: bestSimilarity, novelty: bestFutureLogRatio };
+    return null;
   }
 
   function collectCandidates(root, candidates) {
@@ -298,17 +242,12 @@
     const hits = [];
     const savedProgress = await chrome.storage.local.get({ progressByShow: {} });
     const state = savedProgress.progressByShow?.[context.showId] || { confirmed: 0, events: [] };
+    const progress = context.safeProgress || state.confirmed || 0;
     for (const node of candidates) {
       if (node.closest("header, nav, footer, aside")) continue;
       const text = String(node.innerText || node.textContent || "").trim();
       if (text.length < 45 || text.length > 5000) continue;
-      let result = null;
-      if (show) {
-        result = scoreCandidate(text, show, context.safeProgress || state.confirmed || 0);
-      } else if (globalThis.SG_MODEL) {
-        const probability = predict(text, globalThis.SG_MODEL);
-        if (probability >= globalThis.SG_MODEL.threshold) result = { episode: 0, similarity: probability, novelty: probability };
-      }
+      const result = judge(text, context.showId, show, progress);
       if (!result) continue;
       node.setAttribute(MARK, "true");
       node.setAttribute("data-sg-episode", String(result.episode));
@@ -316,7 +255,7 @@
         ? "可能涉及 " + context.showTitle + " 第 " + result.episode + " 集以後的劇情"
         : "模型判定可能含劇透");
       node.classList.add("sg-spoiler");
-      hits.push({ node, episode: result.episode, score: result.novelty });
+      hits.push({ node, episode: result.episode, score: result.score });
     }
     lastResults = hits;
     if (hits.length) showAlert(hits, context);

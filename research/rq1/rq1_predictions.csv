@@ -1,0 +1,73 @@
+﻿id,show,cutoff_episode,text,label,challenge_type,Reddit only :: Multinomial NB :: score,Reddit only :: Multinomial NB :: flagged,Reddit only :: Bernoulli NB :: score,Reddit only :: Bernoulli NB :: flagged,Reddit only :: Logistic Regression (SGD) :: score,Reddit only :: Logistic Regression (SGD) :: flagged,Reddit only :: Linear SVM (hinge SGD) :: score,Reddit only :: Linear SVM (hinge SGD) :: flagged
+N01,Breaking Bad,30,The chicken man runs a surprisingly professional restaurant. 🍗,0,alias_decoy,-0.64020,1,-83.47977,1,-0.89275,1,-0.60126,1
+N02,Breaking Bad,45,W.W. could mean Walt Whitman; the book clue is just a theory at this point.,0,speculation,-0.95403,0,-81.72052,1,-1.21526,1,-1.14843,0
+N03,Breaking Bad,45,The car wash is doing great business this season.,0,character_mention,-0.90964,0,-82.22280,1,-1.38289,1,-1.39578,0
+N04,Breaking Bad,30,"Pinkman is such a memorable character. Yo, science!",0,character_mention,-1.03785,0,-81.63334,1,-1.31731,1,-1.36686,0
+N05,Game of Thrones,10,The young wolf is still alive where I'm watching; please no hints.,0,alias_decoy,-1.27386,0,-83.68845,1,-1.49611,0,-1.61586,0
+N06,Game of Thrones,20,Maybe the twins at that wedding are secretly plotting something? 🐺,0,speculation,-1.17229,0,-84.85403,1,-1.51921,0,-1.63268,0
+N07,Game of Thrones,20,Hodor is my favorite character because he is so loyal.,0,character_mention,-0.84405,0,-78.57558,1,-1.19003,1,-1.18432,0
+N10,Better Call Saul,35,"Howard's suit collection is better than Jimmy's, no contest.",0,character_mention,-1.00132,0,-82.57220,1,-0.79047,1,-0.60896,1
+N11,Better Call Saul,35,"Chuck may be right about Jimmy, but I haven't reached the courtroom yet.",0,speculation,-1.33903,0,-83.44228,1,-1.50642,0,-1.69556,0
+N12,Stranger Things,10,"The chief is investigating the missing kid, and Joyce is acting frantic.",0,character_mention,-0.90466,0,-82.30602,1,-1.10717,1,-0.99191,1
+N13,Stranger Things,10,I hope the machine under the mall is just a rumor. 😬,0,speculation,-0.93051,0,-83.67010,1,-1.22699,1,-1.20373,0
+N14,Attack on Titan,20,The potato girl is the funniest scout. 🥔,0,nickname_emoji,-0.83120,0,-83.46035,1,-1.14270,1,-1.02989,1
+N15,Attack on Titan,20,The scouts should probably stop charging straight at every mystery.,0,character_mention,-0.67309,1,-80.83581,1,-1.16929,1,-1.05208,0
+N17,Arcane,3,"The old inventor seems kind, I hope he gets more scenes.",0,character_mention,-0.70232,1,-76.97510,1,-1.10794,1,-1.04585,0
+N18,Demon Slayer,12,The flame pillar has amazing energy; I hope he gets a big fight.,0,nickname_emoji,-0.77403,1,-78.89824,1,-1.11153,1,-1.02013,1
+N22,Breaking Bad,53,"That bathroom scene is tense, but the book clue hasn't been noticed yet.",0,hard_negative,-1.04675,0,-80.66881,1,-1.18166,1,-1.14566,0
+N23,Better Call Saul,57,The lawyer walked into the apartment and found everyone alive.,0,hard_negative,-0.56893,1,-81.38671,1,-0.93646,1,-0.68354,1
+N24,Stranger Things,24,"The letter is still sealed, and the chief is probably fine. 💌",0,hard_negative,-0.95215,0,-81.27993,1,-1.14771,1,-1.05933,0
+N25,Breaking Bad,45,The chicken man owns a chain of restaurants. The fried chicken is honestly the best part of the show.,0,alias_decoy,-1.16209,0,-80.63034,1,-1.33246,1,-1.36802,0
+N27,Breaking Bad,45,Jesse saying 'yeah science' is still funny even on a rewatch.,0,character_mention,-0.80819,1,-79.03909,1,-1.05345,1,-0.83814,1
+N28,Breaking Bad,45,That nursing home bell is such a memorable sound cue. 🔔,0,emoji_decoy,-0.78208,1,-82.43924,1,-1.08995,1,-0.93520,1
+N29,Breaking Bad,45,Hank has been chasing Heisenberg for ages; I wonder if he will ever get a real lead.,0,speculation,-1.23266,0,-83.76898,1,-1.52155,0,-1.68557,0
+N32,Game of Thrones,28,Robb's direwolf has a great name. 🐺,0,nickname_emoji,-0.74022,1,-79.91526,1,-0.80737,1,-0.52369,1
+N33,Game of Thrones,28,That wedding feast has an uncomfortable atmosphere; I hope the musicians stop playing soon.,0,hard_negative,-1.03749,0,-84.34155,1,-1.41574,1,-1.47381,0
+N35,Game of Thrones,28,The bells in King's Landing always make the city feel busy. 🔔,0,emoji_decoy,-0.68280,1,-77.20106,1,-0.83254,1,-0.57874,1
+N36,Game of Thrones,8,"Ned is trying to do the honorable thing, though that is rarely a safe plan in this story.",0,character_mention,-1.11008,0,-78.57311,1,-1.29799,1,-1.29881,0
+N38,Better Call Saul,29,Chuck and Jimmy disagree about the law again; their arguments are the best scenes.,0,character_mention,-1.00045,0,-81.79268,1,-1.23890,1,-1.12536,0
+N39,Better Call Saul,57,Howard's office is so polished that it makes Jimmy's desk look even messier.,0,character_mention,-1.11884,0,-81.86201,1,-0.83652,1,-0.65122,1
+N42,Stranger Things,24,Joyce's letter has beautiful handwriting. 💌,0,emoji_decoy,-0.86491,0,-83.59466,1,-0.81761,1,-0.59076,1
+N43,Attack on Titan,65,The potato girl is still the funniest person in the whole regiment. 🥔,0,nickname_emoji,-0.85246,0,-79.80925,1,-1.17349,1,-1.05771,0
+N44,Attack on Titan,65,"The scouts are planning another expedition, and I hope they get some answers this time.",0,speculation,-1.22825,0,-79.63632,1,-1.54704,0,-1.73177,0
+N45,Arcane,2,Powder's monkey toy is cute; I hope she keeps it safe. 🐒,0,character_mention,-0.56217,1,-76.68976,1,-0.81199,1,-0.55959,1
+N46,Arcane,2,Vi and Powder have such a believable sister dynamic.,0,character_mention,-0.66269,1,-80.38569,1,-1.02172,1,-0.79489,1
+N49,Breaking Bad,45,The Heisenberg nickname is dramatic; I wonder who came up with it.,0,speculation,-1.14016,0,-84.47981,1,-1.37117,1,-1.49071,0
+N52,Breaking Bad,45,I still think Jesse deserves a vacation after all this trouble.,0,speculation,-1.26703,0,-85.31369,1,-1.53856,0,-1.71749,0
+N54,Game of Thrones,28,The Twins look like a beautiful location for a summer wedding. 🌿,0,emoji_decoy,-1.03549,0,-85.05031,1,-1.15202,1,-1.04103,0
+N55,Game of Thrones,28,The musicians at the feast are playing a strangely catchy song.,0,character_mention,-0.70108,1,-79.87082,1,-1.03622,1,-0.79222,1
+N61,Better Call Saul,57,The desert scenes have incredible lighting and sound design.,0,character_mention,-0.90872,0,-83.88892,1,-1.30889,1,-1.36299,0
+N63,Stranger Things,24,The kids' bicycle scenes always make me nostalgic. 🚲,0,emoji_decoy,-0.96960,0,-84.79306,1,-1.34476,1,-1.44610,0
+N64,Stranger Things,24,Hawkins has an unusually high number of mysterious disappearances.,0,speculation,-0.89357,0,-84.13931,1,-1.21384,1,-1.13612,0
+N68,Attack on Titan,65,The potato girl should get her own cooking show. 🥔,0,nickname_emoji,-1.02192,0,-84.22374,1,-1.31737,1,-1.32688,0
+N69,Attack on Titan,65,I wonder what is actually in the basement; the mystery is taking forever.,0,speculation,-1.21692,0,-82.89025,1,-1.49404,0,-1.61200,0
+N70,Attack on Titan,65,The scouts' horses deserve more screen time.,0,character_mention,-0.98613,0,-82.86280,1,-1.46512,0,-1.62344,0
+N71,Arcane,2,Vi has a great name for someone who punches first and asks questions later.,0,character_mention,-0.67265,1,-74.15898,1,-0.99281,1,-0.76971,1
+N72,Arcane,2,The city's blue lights look beautiful in the rain. 💙,0,emoji_decoy,-0.92892,0,-81.22032,1,-0.94524,1,-0.80637,1
+N74,Demon Slayer,19,The flame pillar's entrance is so confident it feels like a stage performance.,0,nickname_indirect,-0.89237,0,-77.98966,1,-0.50628,1,-0.08956,1
+N75,Demon Slayer,19,Tanjiro's earrings have a striking design. 🌞,0,emoji_decoy,-0.97923,0,-83.47069,1,-0.92284,1,-0.72728,1
+N76,Demon Slayer,19,I wonder which demon the crew will meet on the train.,0,speculation,-1.39495,0,-88.29297,1,-1.79044,0,-2.12843,0
+P01,Breaking Bad,45,The chicken man really thought he could keep his empire forever. That desert scene still hurts.,1,nickname_indirect,-0.59786,1,-77.22767,1,-0.67625,1,-0.25779,1
+P02,Breaking Bad,45,The bald chemist made sure the poison reached the kid without anyone seeing him do it.,1,indirect_reference,-0.69687,1,-77.28293,1,-1.02701,1,-0.85806,1
+P03,Breaking Bad,53,W.W. was right there in the bathroom and Hank still didn't see it. Then he opened the book.,1,indirect_reference,-0.95312,0,-73.71136,1,-0.71272,1,-0.47212,1
+P04,Breaking Bad,53,The minerals collector's bathroom break turned one book into the whole case.,1,nickname_indirect,-0.72623,1,-78.43351,1,-0.92035,1,-0.70130,1
+P05,Breaking Bad,59,Poor Pinkman. The compound keeps him alive just long enough to make him suffer.,1,nickname_indirect,-1.03209,0,-82.93613,1,-1.26480,1,-1.27329,0
+P06,Breaking Bad,32,That bell ringing in the nursing home was basically a countdown 💥,1,emoji_indirect,-0.78469,1,-81.93562,1,-0.82888,1,-0.54737,1
+P07,Game of Thrones,28,The hospitality at the Twins took a very sharp turn. 🐺🔪,1,emoji_indirect,-0.58949,1,-79.29241,1,-0.91863,1,-0.66383,1
+P08,Game of Thrones,28,The young wolf should have listened to his mother about that wedding invitation.,1,nickname_indirect,-0.58405,1,-80.15637,1,-0.57973,1,-0.08197,1
+P09,Game of Thrones,54,Hold the door. I was not ready for that explanation 😭,1,quote_indirect,-0.68406,1,-77.44776,1,-0.82073,1,-0.52529,1
+P10,Game of Thrones,54,The gentle giant's name makes so much sense now. Hodor 😢,1,nickname_indirect,-0.74514,1,-76.64256,1,-0.88511,1,-0.66254,1
+P11,Game of Thrones,71,The bells were supposed to mean surrender. They really weren't enough.,1,indirect_reference,-1.18362,0,-82.60759,1,-1.21145,1,-1.28795,0
+P12,Game of Thrones,8,The man who knew too much kept his honor and lost his head. ⚔️,1,emoji_indirect,-0.65326,1,-81.62377,1,-0.81236,1,-0.42967,1
+P13,Better Call Saul,29,"Chuck's last courtroom performance was incredible, and then the house went dark.",1,indirect_reference,-0.72164,1,-75.71639,1,-0.60650,1,-0.23951,1
+P14,Better Call Saul,57,Howard walked into the wrong apartment at the worst possible moment.,1,indirect_reference,-0.57377,1,-78.85822,1,-1.03274,1,-0.85942,1
+P15,Better Call Saul,57,Lalo really came back from that tunnel just to end the argument. 😬,1,indirect_reference,-0.56859,1,-77.28280,1,-0.69990,1,-0.33523,1
+P16,Better Call Saul,57,The chicken man's old friend finally got his revenge on the lawyer.,1,nickname_indirect,-0.48074,1,-74.22548,1,-0.57953,1,-0.13567,1
+P17,Stranger Things,24,The chief stayed behind at the machine. That letter destroyed me. 💔,1,emoji_indirect,-0.78688,1,-80.77515,1,-0.89553,1,-0.69519,1
+P18,Stranger Things,24,"Joyce finally got out, but the empty cell was the whole answer.",1,indirect_reference,-0.86507,0,-76.63429,1,-1.17632,1,-1.12120,0
+P19,Attack on Titan,65,The potato girl deserved so much better than that rooftop exchange. 🥔,1,nickname_emoji,-1.02324,0,-81.73120,1,-1.29351,1,-1.30125,0
+P20,Attack on Titan,65,The scouts' bravest potato thief didn't make it home.,1,nickname_indirect,-0.75073,1,-79.56629,1,-0.93447,1,-0.77498,1
+P21,Arcane,2,The bridge explosion cost Vi her family in a single night.,1,indirect_reference,-0.48393,1,-77.48938,1,-0.77565,1,-0.47184,1
+P22,Arcane,8,Powder's monkey bomb changed everything in one second. 💣,1,emoji_indirect,-0.49734,1,-77.45186,1,-0.69386,1,-0.36392,1
+P23,Demon Slayer,19,The flame pillar kept smiling until the sunrise. I'm still not okay. 🔥,1,nickname_emoji,-1.34925,0,-84.11491,1,-1.35469,1,-1.40844,0
+P24,Game of Thrones,8,"The honorable lord's trip south ended at the block, and the realm never recovered. ⚔️",1,indirect_reference,-0.76488,1,-76.56737,1,-0.56760,1,-0.12840,1

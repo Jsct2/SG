@@ -1,0 +1,83 @@
+{
+  "_note": "Fan nicknames and epithets -> canonical names. Matching is case-insensitive on whole words; the canonical name is appended, the original text is kept. Written from general knowledge of each show, not derived from any test set.",
+  "breaking_bad": {
+    "mr. white": "walter white", "mr white": "walter white", "heisenberg": "walter white", "w.w.": "walter white", "ww": "walter white",
+    "the cook": "walter white", "walt": "walter white", "cap'n cook": "jesse pinkman", "captain cook": "jesse pinkman", "pinkman": "jesse",
+    "chicken man": "gus fring", "chicken guy": "gus fring", "los pollos": "gus fring", "pollos hermanos": "gus fring", "fring": "gus",
+    "tio": "hector salamanca", "bell guy": "hector salamanca", "the bell": "hector salamanca", "don hector": "hector salamanca",
+    "the cousins": "leonel marco salamanca", "the twins": "leonel marco salamanca",
+    "flynn": "walter jr", "walt jr": "walter jr", "junior": "walter jr", "sky": "skyler",
+    "the dea guy": "hank schrader", "asac": "hank schrader", "brother-in-law": "hank schrader",
+    "uncle jack": "jack welker", "the nazis": "jack welker todd", "neo-nazis": "jack welker todd",
+    "blue sky": "meth", "blue meth": "meth", "the product": "meth", "the rv": "rv", "crystal ship": "rv", "krystal ship": "rv",
+    "the lab": "superlab", "superlab": "lab laundry", "the laundry": "superlab laundry", "saul": "saul goodman", "better call saul": "saul goodman",
+    "ricin": "ricin poison", "lily of the valley": "poison brock"
+  },
+  "better_call_saul": {
+    "slippin' jimmy": "jimmy mcgill", "slipping jimmy": "jimmy mcgill", "saul": "jimmy mcgill", "gene": "jimmy mcgill", "gene takavic": "jimmy mcgill",
+    "cinnabon": "gene jimmy", "the cinnabon guy": "gene jimmy", "chuck": "chuck mcgill", "mcgill": "jimmy chuck",
+    "kim": "kim wexler", "wexler": "kim", "howard": "howard hamlin", "hhm": "howard hamlin", "hamlin": "howard",
+    "lalo": "lalo salamanca", "tio": "hector salamanca", "the bell": "hector salamanca", "nacho": "nacho varga",
+    "chicken man": "gus fring", "los pollos": "gus fring", "pollos hermanos": "gus fring", "fring": "gus",
+    "mike": "mike ehrmantraut", "ehrmantraut": "mike", "the cousins": "leonel marco salamanca", "the twins": "leonel marco salamanca",
+    "the lab": "superlab", "the superlab": "superlab", "werner": "werner ziegler", "the germans": "werner ziegler",
+    "sandpiper": "sandpiper crossing", "mesa verde": "kevin wachtell", "the bank": "mesa verde"
+  },
+  "game_of_thrones": {
+    "young wolf": "robb stark", "the young wolf": "robb stark", "king in the north": "robb jon stark",
+    "the imp": "tyrion lannister", "imp": "tyrion lannister", "halfman": "tyrion lannister", "half-man": "tyrion lannister",
+    "kingslayer": "jaime lannister", "the kingslayer": "jaime lannister",
+    "mother of dragons": "daenerys targaryen", "khaleesi": "daenerys targaryen", "dany": "daenerys targaryen",
+    "breaker of chains": "daenerys targaryen", "stormborn": "daenerys targaryen", "the dragon queen": "daenerys targaryen",
+    "the hound": "sandor clegane", "hound": "sandor clegane", "the mountain": "gregor clegane", "mountain": "gregor clegane",
+    "littlefinger": "petyr baelish", "the spider": "varys", "spider": "varys",
+    "lord snow": "jon snow", "the bastard": "jon snow", "white wolf": "jon snow", "ned": "eddard stark", "lord stark": "eddard stark",
+    "the hand": "hand king", "warden of the north": "eddard stark", "the red woman": "melisandre", "red woman": "melisandre", "red priestess": "melisandre",
+    "lady stoneheart": "catelyn stark", "reek": "theon greyjoy", "turncloak": "theon greyjoy",
+    "boy king": "joffrey baratheon", "the boy king": "joffrey baratheon", "the usurper": "robert baratheon",
+    "blackfish": "brynden tully", "the blackfish": "brynden tully", "red viper": "oberyn martell", "the red viper": "oberyn martell",
+    "three-eyed raven": "bran stark", "the three-eyed raven": "bran stark", "bran the broken": "bran stark",
+    "the high sparrow": "high sparrow", "the onion knight": "davos seaworth", "onion knight": "davos seaworth",
+    "the night king": "night king white walkers", "the others": "white walkers", "wights": "white walkers",
+    "red wedding": "robb catelyn walder frey wedding", "the red wedding": "robb catelyn walder frey wedding",
+    "purple wedding": "joffrey wedding poison", "the purple wedding": "joffrey wedding poison",
+    "the wall": "wall night's watch", "the crows": "night's watch", "wildfire": "wildfire cersei"
+  },
+  "stranger_things": {
+    "el": "eleven", "elle": "eleven", "jane": "eleven", "jane hopper": "eleven", "011": "eleven",
+    "vecna": "vecna henry creel one", "henry": "henry creel vecna", "001": "henry creel vecna", "number one": "henry creel vecna",
+    "papa": "martin brenner", "brenner": "papa", "hop": "jim hopper", "the chief": "jim hopper", "chief": "jim hopper",
+    "the upside down": "upside down", "the gate": "gate lab", "hawkins lab": "lab", "the lab": "hawkins lab",
+    "demogorgon": "demogorgon monster", "mind flayer": "mind flayer shadow monster", "the shadow monster": "mind flayer",
+    "demodogs": "demodog", "the flayed": "mind flayer flayed", "the russians": "russian", "starcourt": "starcourt mall",
+    "the party": "mike dustin lucas will", "steve": "steve harrington", "harrington": "steve", "the hair": "steve harrington",
+    "eddie": "eddie munson", "munson": "eddie", "the hellfire club": "eddie munson", "kali": "eight", "008": "kali eight"
+  },
+  "attack_on_titan": {
+    "potato girl": "sasha blouse", "the potato girl": "sasha blouse",
+    "humanity's strongest": "levi ackerman", "captain levi": "levi ackerman", "the captain": "levi ackerman", "corporal": "levi ackerman",
+    "the commander": "erwin smith", "commander": "erwin smith", "scout regiment": "survey corps scouts", "the scouts": "survey corps scouts",
+    "colossal titan": "colossal titan bertholdt armin", "the colossal": "colossal titan bertholdt armin",
+    "armored titan": "armored titan reiner", "the armored": "armored titan reiner", "female titan": "female titan annie",
+    "beast titan": "beast titan zeke", "the beast": "beast titan zeke", "attack titan": "attack titan eren",
+    "founding titan": "founding titan coordinate", "the coordinate": "founding titan coordinate", "jaw titan": "jaw titan ymir porco",
+    "cart titan": "cart titan pieck", "war hammer": "war hammer titan", "the basement": "basement grisha",
+    "jaegerists": "yeagerists eren", "yeagerists": "eren", "the rumbling": "rumbling eren", "the walls": "wall",
+    "marleyans": "marley", "eldians": "eldia", "the king": "fritz reiss", "true king": "historia reiss", "krista": "historia"
+  },
+  "arcane": {
+    "jinx": "jinx powder", "powder": "powder jinx", "pow-pow": "jinx", "cupcake": "caitlyn", "cait": "caitlyn",
+    "the undercity": "zaun", "undercity": "zaun", "topside": "piltover", "the council": "council piltover",
+    "the firelights": "firelights ekko", "firelights": "ekko", "the boy savior": "ekko",
+    "the eye guy": "silco", "shimmer": "shimmer silco", "hextech": "hextech jayce viktor", "the gemstone": "hextech crystal",
+    "the man of progress": "jayce", "the old man": "vander", "the bartender": "vander", "the last drop": "vander bar"
+  },
+  "demon_slayer_kimetsu_no_yaiba": {
+    "the boar": "inosuke", "boar boy": "inosuke", "pig boy": "inosuke", "flame hashira": "rengoku kyojuro", "the flame hashira": "rengoku kyojuro",
+    "kyojuro": "rengoku", "water hashira": "giyu tomioka", "giyu": "tomioka", "sound hashira": "tengen uzui", "the sound hashira": "tengen uzui",
+    "insect hashira": "shinobu kocho", "the demon king": "muzan kibutsuji", "muzan": "kibutsuji", "the progenitor": "muzan",
+    "upper moon three": "akaza upper moon", "upper three": "akaza upper moon", "upper moon six": "daki gyutaro upper moon",
+    "lower moon one": "enmu lower moon", "the dream demon": "enmu", "the train demon": "enmu train", "infinity train": "mugen train",
+    "the box": "nezuko box", "the demon sister": "nezuko", "flame breathing": "rengoku", "thunder breathing": "zenitsu"
+  }
+}
