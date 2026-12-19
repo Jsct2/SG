@@ -1,6 +1,6 @@
 # Real Reddit spoiler dataset
 
-Built by `research/real/build_dataset.py` from episode-discussion threads crawled by `scripts/crawl_reddit.py`. Comment text stays in `data/reddit/` (not in git); `research/real/threads.json` lists the threads.
+Built by `research/real/build_dataset.py` from episode-discussion threads crawled by `scripts/crawl_reddit.py`. Full threads stay in `data/reddit/`. See [thread IDs](threads.json) and the [curated v4 inputs](../../data/v4/README.md).
 
 Passages are 5–60 words. Safe passages are length-matched to spoiler passages, 3 per spoiler.
 
