@@ -1,5 +1,10 @@
 {
   "_note": "Fan nicknames and epithets -> canonical names. Matching is case-insensitive on whole words; the canonical name is appended, the original text is kept. Written from general knowledge of each show, not derived from any test set.",
+  "friends": {
+    "rach": "rachel", "pheebs": "phoebe",
+    "chanandler bong": "chandler bing", "mondler": "monica chandler",
+    "regina phalange": "phoebe buffay", "drake ramoray": "joey tribbiani"
+  },
   "breaking_bad": {
     "mr. white": "walter white", "mr white": "walter white", "heisenberg": "walter white", "w.w.": "walter white", "ww": "walter white",
     "the cook": "walter white", "walt": "walter white", "cap'n cook": "jesse pinkman", "captain cook": "jesse pinkman", "pinkman": "jesse",

@@ -1,6 +1,14 @@
-data/
+# Only the curated v4 training and evaluation samples belong in Git.
+/data/*
+!/data/v4/
+/data/v4/*
+!/data/v4/README.md
+!/data/v4/reddit.jsonl
+!/data/v4/friends.json
 __pycache__/
 *.py[cod]
 .venv/
 node_modules/
+playwright-report/
+test-results/
 .DS_Store

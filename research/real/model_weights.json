@@ -1,13 +1,17 @@
 {
- "formula": "P(spoiler | s, tau) = sigma(a0 + a1*T(s)) * sigma(c0 + c1*F(s, tau)), sigma(x) = 1/(1+exp(-x)); unknown show: sigma(a0 + a1*T(s))",
+ "formula": "P(c | d, tau) = sigma(a0 + a1*T(d)) * sigma(b0 + b1*F_tilde(d, tau) + b2*G(d, tau))",
+ "version": 3,
  "a0": -0.8625627819194825,
  "a1": 4.737913040373473,
- "c0": -0.049031567662409105,
- "c1": 2.8243389782149873,
- "threshold": 0.12833414507280946,
+ "b0": -0.04326266252117717,
+ "b1": 3.290984601712124,
+ "b2": 4.570182086691431,
+ "threshold": 0.15479967126989033,
  "textOnlyThreshold": 0.2447591718626382,
- "T": "mean over the passage's words of log P(w|spoiler)/P(w|safe), Naive Bayes add-1, learned from Reddit spoiler tags",
- "F": "SpoilerCore.spoil score: mean over words of log P(w|future summaries)/P(w|past summaries), add-0.5 smoothing",
+ "T": "Mean log P(t | c) / P(t | c_bar) over known terms in d, from add-one Naive Bayes on Reddit spoiler tags",
+ "F": "Mean log P(t | M_>tau) / P(t | M_<=tau) over n_d known terms, with Lidstone smoothing lambda = 0.5",
+ "F_tilde": "F(d, tau) * n_d / (n_d + 4)",
+ "G": "Best future minus best past summary-sentence match, with IDF-weighted words and nearby word pairs",
  "most_spoiler_like_words": [
   [
    "revealed",

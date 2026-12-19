@@ -19,6 +19,7 @@ API = "https://en.wikipedia.org/w/api.php"
 USER_AGENT = "SpoilerGuard-course-project/0.2 (educational research)"
 
 PAGES = {
+    "friends": [f"Friends season {n}" for n in range(1, 11)],
     "breaking_bad": [f"Breaking Bad season {n}" for n in range(1, 6)],
     "better_call_saul": [f"Better Call Saul season {n}" for n in range(1, 7)],
     "game_of_thrones": [f"Game of Thrones season {n}" for n in range(1, 9)],
@@ -105,6 +106,35 @@ def fetch(title):
     return data["parse"]
 
 
+# Friends has pairs of numbered rows sharing one description. These sentence starts
+# split the combined recaps at approximate part boundaries in the cited revisions.
+# Stop on source changes instead of silently shifting all subsequent episode numbers.
+FRIENDS_PART_TWO = {
+    17: "Part 2:", 37: "Rachel and Monica compete", 97: "Later, Ross and Monica",
+    121: "In Vegas, Ross and Rachel", 137: "Ross attempts to spice",
+    146: "Richard, appearing", 170: "Joey is relieved", 194: "After a prolonged labor",
+    218: "Monica and Mike play", 236: "Ross and Phoebe race",
+}
+
+
+def friends_rows(rows):
+    numbered = []
+    for row in rows:
+        if row["cells"]:
+            numbered.append(row)
+        elif row["summary"]:
+            first, second = numbered[-2:]
+            start = FRIENDS_PART_TWO[int(second["cells"][0])]
+            left, sep, right = row["summary"].partition(start)
+            if not sep or not left or first["summary"] or second["summary"]:
+                raise ValueError(f"Review Friends two-part recap at {second['cells'][0]}")
+            first["summary"] = left.strip()
+            second["summary"] = sep + right
+            second["title"] = first["title"] + " (Part 2)"
+            first["title"] += " (Part 1)"
+    return numbered
+
+
 def main():
     import sys
     only = set(sys.argv[sys.argv.index("--only") + 1].split(",")) if "--only" in sys.argv else None
@@ -113,16 +143,22 @@ def main():
         if only and show not in only: continue
         episodes, sources = {}, []
         for season, title in enumerate(titles, 1):
-            page = fetch(title)
+            cache = ROOT / "data" / "friends" / f"season{season}.json"
+            if show == "friends" and cache.exists() and "--cached" in sys.argv:
+                page = json.loads(cache.read_text(encoding="utf-8"))
+            else:
+                page = fetch(title)
+                time.sleep(2)
             sources.append({"title": page["title"], "revision": page.get("revid"),
                             "url": "https://en.wikipedia.org/wiki/" + urllib.parse.quote(page["title"].replace(" ", "_"))})
             parser = EpisodeTable(); parser.feed(page["text"])
-            for row in parser.episodes:
+            for row in friends_rows(parser.episodes) if show == "friends" else parser.episodes:
                 number = next((int(m.group()) for c in row["cells"][:1] for m in [re.match(r"\d+", c)] if m), None)
                 if number is None or not row["summary"]: continue      # specials without an overall number, empty rows
                 episodes.setdefault(number, {"number": number, "season": season, "title": row["title"], "summary": row["summary"]})
-            time.sleep(2)
         ordered = [episodes[n] for n in sorted(episodes)]
+        if show == "friends" and sorted(episodes) != list(range(1, 237)):
+            raise ValueError("Incomplete Friends episode table")
         shows[show] = {"sources": sources, "episodes": ordered}
         numbers = [e["number"] for e in ordered]
         print(f"{show:32s} {len(ordered):3d} episodes ({numbers[0]}-{numbers[-1]})" if ordered else f"{show}: none")

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SpoilerGuard",
   "version": "0.4.0",
-  "description": "Estimate your episode progress and hide plot details from later episodes.",
+  "description": "Use your confirmed episode progress and hide plot details from later episodes.",
   "permissions": ["activeTab", "scripting", "storage"],
   "background": {
     "service_worker": "background.js"
@@ -10,7 +10,7 @@
   "content_scripts": [
     {
       "matches": ["https://*.imdb.com/*", "https://*.reddit.com/*"],
-      "js": ["model.js", "spoiler_core.js", "spoiler_model.js", "progress_guard.js"],
+      "js": ["model.js", "spoiler_core.js", "spoiler_model.js", "transfer_model.js", "progress-controls.js", "progress_guard.js"],
       "run_at": "document_idle"
     }
   ],

@@ -1,46 +1,35 @@
 const showSelect = document.querySelector("#show");
-const progressRange = document.querySelector("#progress");
-const progressValue = document.querySelector("#progress-value");
-const estimateText = document.querySelector("#estimate");
+const season = document.querySelector("#season");
+const episode = document.querySelector("#episode");
 const saveButton = document.querySelector("#save-progress");
+const ignoreButton = document.querySelector("#ignore-spoilers");
 const currentButton = document.querySelector("#mark-current");
 const scanButton = document.querySelector("#scan");
 const status = document.querySelector("#status");
 let catalog = { shows: {} };
-let currentTab = null;
+let currentTab;
 let pageContext = {};
-
-async function sendRuntime(message) {
-  return chrome.runtime.sendMessage(message);
-}
 
 async function initialize() {
   try {
-    catalog = await sendRuntime({ type: "SG_GET_CATALOG" });
-    const shows = Object.entries(catalog.shows || {}).sort((a, b) => a[1].title.localeCompare(b[1].title));
+    catalog = await chrome.runtime.sendMessage({ type: "SG_GET_CATALOG" });
+    const shows = Object.entries(catalog.shows).sort((a, b) => a[1].title.localeCompare(b[1].title));
     showSelect.replaceChildren(new Option("選擇作品…", ""));
     for (const [id, show] of shows) showSelect.add(new Option(show.title, id));
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    currentTab = tab || null;
+    [currentTab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (currentTab?.id && /^https?:/.test(currentTab.url || "")) {
       try {
-        await chrome.scripting.executeScript({ target: { tabId: currentTab.id }, files: ["model.js", "spoiler_core.js", "spoiler_model.js", "progress_guard.js"] });
-        pageContext = await chrome.tabs.sendMessage(currentTab.id, { type: "SG_GET_CONTEXT" });
-      } catch {
-        pageContext = {};
-      }
+        await chrome.scripting.executeScript({
+          target: { tabId: currentTab.id },
+          files: ["model.js", "spoiler_core.js", "spoiler_model.js", "transfer_model.js", "progress-controls.js", "progress_guard.js"],
+        });
+        pageContext = await chrome.tabs.sendMessage(currentTab.id, { type: "SG_GET_CONTEXT" }) || {};
+      } catch {}
     }
-    const saved = await chrome.storage.local.get({ activeShow: "" });
-    const initial = pageContext.showId || saved.activeShow || "";
-    if (initial && catalog.shows[initial]) showSelect.value = initial;
+    const { activeShow } = await chrome.storage.local.get({ activeShow: "" });
+    const initial = pageContext.showId || activeShow;
+    if (catalog.shows[initial]) showSelect.value = initial;
     await loadShow();
-    if (pageContext.showTitle && pageContext.confidence < 0.2) {
-      estimateText.textContent = "目前線索不足以確定進度。告訴我已看到哪一集，可避免遮住太多或放過後續劇情。";
-    } else if (pageContext.showTitle) {
-      const pos = pageContext.estimate ? "估計看到第 " + pageContext.estimate + " 集" : "尚未累積足夠的觀看線索";
-      estimateText.textContent = "目前頁面辨識為 " + pageContext.showTitle + "；" + pos + "。為避免暴雷，會用較保守的進度保護。";
-    }
-    updateCurrentButton();
   } catch {
     status.textContent = "作品資料載入失敗，請重新載入擴充功能。";
   }
@@ -48,75 +37,57 @@ async function initialize() {
 
 async function loadShow() {
   const id = showSelect.value;
-  const show = catalog.shows?.[id];
+  const show = catalog.shows[id];
+  saveButton.disabled = !show;
+  ignoreButton.disabled = !show;
+  season.disabled = !show;
+  currentButton.hidden = !(show && pageContext.showId === id && pageContext.episode);
+  if (!currentButton.hidden) currentButton.textContent = "我已看完目前這集";
   if (!show) {
-    progressRange.disabled = true;
-    saveButton.disabled = true;
-    progressRange.max = "0";
-    progressRange.value = "0";
-    progressValue.textContent = "尚未設定";
+    season.replaceChildren();
+    episode.replaceChildren();
+    episode.disabled = true;
+    status.textContent = "請選擇作品。";
     return;
   }
-  const maxEpisode = Math.max(...show.episodes.map((episode) => episode.number));
-  const saved = await chrome.storage.local.get({ progressByShow: {} });
-  const state = saved.progressByShow?.[id] || { confirmed: 0 };
-  progressRange.max = String(maxEpisode);
-  progressRange.value = String(Math.min(maxEpisode, Number(state.confirmed) || 0));
-  progressRange.disabled = false;
-  saveButton.disabled = false;
-  updateProgressLabel();
-  await chrome.storage.local.set({ activeShow: id });
-  updateCurrentButton();
+  const { progressByShow } = await chrome.storage.local.get({ progressByShow: {} });
+  if (showSelect.value !== id) return;
+  const state = progressByShow[id] || {};
+  SGProgressControls.fill(season, episode, show, Number(state.confirmed) || 0);
+  const ignores = state.mode === "ignore";
+  ignoreButton.setAttribute("aria-pressed", String(ignores));
+  status.textContent = ignores ? "這部作品目前不遮蔽劇透。儲存進度即可重新開啟保護。" : "儲存進度後會在背景遮蔽劇透。";
 }
 
-function updateProgressLabel() {
-  const value = Number(progressRange.value) || 0;
-  progressValue.textContent = value ? "第 " + value + " 集" : "尚未確認";
-}
-
-function updateCurrentButton() {
-  const sameShow = pageContext.showId && pageContext.showId === showSelect.value;
-  currentButton.hidden = !(sameShow && pageContext.episode);
-  if (!currentButton.hidden) currentButton.textContent = "我看過目前這集（第 " + pageContext.episode + " 集）";
+async function saveProgress(progress, ignore = false, replace = true) {
+  const showId = showSelect.value;
+  if (!showId) return;
+  saveButton.disabled = true;
+  ignoreButton.disabled = true;
+  currentButton.disabled = true;
+  try {
+    const result = await chrome.runtime.sendMessage({
+      type: "SG_SAVE_PROGRESS", showId, episode: progress, replace, ignore,
+    });
+    if (!result?.ok) throw new Error("Progress save failed");
+    await loadShow();
+    if (!ignore) status.textContent = "進度已儲存。";
+    if (currentTab?.id) {
+      await chrome.tabs.sendMessage(currentTab.id, { type: "SG_SCAN", showId }).catch(() => {});
+    }
+  } catch {
+    status.textContent = "儲存失敗，請再試一次。";
+  } finally {
+    saveButton.disabled = !showSelect.value;
+    ignoreButton.disabled = !showSelect.value;
+    currentButton.disabled = false;
+  }
 }
 
 showSelect.addEventListener("change", loadShow);
-progressRange.addEventListener("input", updateProgressLabel);
-
-saveButton.addEventListener("click", async () => {
-  const id = showSelect.value;
-  const episode = Number(progressRange.value) || 0;
-  if (!id) return;
-  try {
-    await chrome.tabs.sendMessage(currentTab.id, { type: "SG_SET_PROGRESS", showId: id, episode, replace: true });
-  } catch {
-    const saved = await chrome.storage.local.get({ progressByShow: {} });
-    const progressByShow = saved.progressByShow || {};
-    const state = progressByShow[id] || { events: [] };
-    state.confirmed = episode;
-    state.events = (state.events || []).filter((event) => event.kind !== "confirmed");
-    if (episode) state.events.push({ episode, kind: "confirmed", at: Date.now() });
-    progressByShow[id] = state;
-    await chrome.storage.local.set({ progressByShow, activeShow: id });
-  }
-  status.textContent = episode ? "已更新至第 " + episode + " 集，正在重新掃描。" : "已清除觀看進度。";
-  try {
-    await chrome.tabs.sendMessage(currentTab.id, { type: "SG_SCAN" });
-  } catch {}
-});
-
-currentButton.addEventListener("click", async () => {
-  const id = pageContext.showId;
-  const episode = Number(pageContext.episode) || 0;
-  if (!id || !episode) return;
-  await chrome.tabs.sendMessage(currentTab.id, { type: "SG_SET_PROGRESS", showId: id, episode });
-  showSelect.value = id;
-  await loadShow();
-  progressRange.value = String(episode);
-  updateProgressLabel();
-  status.textContent = "已記錄你看過第 " + episode + " 集。";
-  await chrome.tabs.sendMessage(currentTab.id, { type: "SG_SCAN" }).catch(() => {});
-});
+saveButton.addEventListener("click", () => saveProgress(Number(episode.value)));
+ignoreButton.addEventListener("click", () => saveProgress(0, true));
+currentButton.addEventListener("click", () => saveProgress(pageContext.episode, false, false));
 
 scanButton.addEventListener("click", async () => {
   if (!currentTab?.id || !/^https?:/.test(currentTab.url || "")) {
@@ -124,10 +95,10 @@ scanButton.addEventListener("click", async () => {
     return;
   }
   try {
-    const result = await chrome.tabs.sendMessage(currentTab.id, { type: "SG_SCAN" });
-    status.textContent = result.count
-      ? "已遮住 " + result.count + " 則可能涉及後續集數的內容。"
-      : "掃描完成，沒有找到高於保護門檻的劇情線索。";
+    const result = await chrome.tabs.sendMessage(currentTab.id, { type: "SG_SCAN", showId: showSelect.value });
+    if (result.mode === "ignore") status.textContent = "這部作品目前不遮蔽劇透。";
+    else if (result.count) status.textContent = "已遮蔽 " + result.count + " 段可能的劇透。";
+    else status.textContent = "掃描完成，沒有找到可能的劇透。";
   } catch {
     status.textContent = "此頁尚未啟動掃描器，請重新整理頁面後再試。";
   }

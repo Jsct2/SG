@@ -7,7 +7,9 @@
   let catalog = null;
   const indexCache = new Map();
   let lastResults = [];
-  let activeContext = null;
+  const revealed = new WeakMap();
+  let manualContext;
+  let timer;
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message?.type === "SG_GET_CONTEXT") {
@@ -15,10 +17,11 @@
       return true;
     }
     if (message?.type === "SG_SET_PROGRESS") {
-      setProgress(message.showId, Number(message.episode) || 0, Boolean(message.replace)).then(sendResponse);
+      chrome.runtime.sendMessage({ ...message, type: "SG_SAVE_PROGRESS" }).then(sendResponse).catch(() => sendResponse({ ok: false }));
       return true;
     }
     if (message?.type === "SG_SCAN") {
+      if (message.showId) manualContext = { showId: message.showId, url: location.href };
       scanNow().then(sendResponse).catch(() => sendResponse({ count: 0, error: "scan-failed" }));
       return true;
     }
@@ -40,28 +43,21 @@
 
   async function getContext() {
     const data = await getCatalog();
-    const saved = await chrome.storage.local.get({ activeShow: "", progressByShow: {} });
+    const { progressByShow } = await chrome.storage.local.get({ progressByShow: {} });
     const pageText = normalize([location.href, document.title, document.querySelector("h1")?.innerText || ""].join(" "));
-    const showId = findShow(pageText, data.shows) || ((saved.activeShow && data.shows[saved.activeShow]) ? saved.activeShow : "");
-    if (!showId) return { showId: "", showTitle: "", episode: 0, estimate: 0, safeProgress: 0, confidence: 0, known: false };
-
+    const detected = findShow(pageText, data.shows);
+    const manual = manualContext?.url === location.href ? manualContext.showId : "";
+    const showId = detected || (Object.hasOwn(data.shows, manual) ? manual : "");
     const show = data.shows[showId];
-    const episode = findEpisode(showId, pageText, show);
-    const state = (saved.progressByShow || {})[showId] || { confirmed: 0, events: [] };
-    const estimate = estimateProgress(show, state);
-    const context = {
+    const state = progressByShow[showId] || {};
+    const confirmed = Number(state.confirmed) || 0;
+    return {
       showId,
-      showTitle: show.title,
-      episode,
-      url: location.href,
-      estimate: estimate.median,
-      safeProgress: estimate.safe,
-      confidence: estimate.confidence,
-      known: Boolean(state.confirmed || (state.events || []).length)
+      showTitle: show?.title || "",
+      episode: detected ? findEpisode(show) : 0,
+      safeProgress: confirmed,
+      mode: state.mode || (confirmed > 0 ? "protect" : ""),
     };
-    activeContext = context;
-    if (showId !== saved.activeShow) chrome.storage.local.set({ activeShow: showId });
-    return context;
   }
 
   function findShow(pageText, shows) {
@@ -70,7 +66,13 @@
     for (const [id, show] of Object.entries(shows)) {
       for (const alias of [id.replaceAll("_", " "), show.title, ...(show.aliases || [])]) {
         const term = normalize(alias);
-        if (term && pageText.includes(term) && term.length > bestLength) {
+        // "friends" in ordinary prose is common. Require a show title, episode,
+        // dedicated community or an unambiguous alias before activating protection.
+        if (id === "friends" && term === "friends" &&
+            !/^friends(?:$|\s*[(|:\-–—]|\s+(?:s\d|season|episode|tv series))/i.test(document.title.trim()) &&
+            normalize(document.querySelector("h1")?.innerText) !== "friends" &&
+            !/^\/r\/friends\//i.test(location.pathname)) continue;
+        if (term && (" " + pageText + " ").includes(" " + term + " ") && term.length > bestLength) {
           best = id;
           bestLength = term.length;
         }
@@ -79,97 +81,24 @@
     return best;
   }
 
-  function findEpisode(showId, pageText, show) {
+  function findEpisode(show) {
     const raw = [location.pathname, document.title, document.querySelector("h1")?.innerText || ""].join(" ");
     let match = raw.match(/\bs(?:eason)?\s*(\d{1,2})\s*[-:]?\s*e(?:pisode)?\s*(\d{1,2})\b/i);
     if (match) {
       const season = Number(match[1]);
       const within = Number(match[2]);
       const lengths = show.seasons;   // episodes per season, from the catalog
-      if (lengths?.length) return Math.min(show.episodes.at(-1)?.number || 0, lengths.slice(0, season - 1).reduce((a, b) => a + b, 0) + within);
+      if (lengths?.length) {
+        if (!lengths[season - 1] || within < 1 || within > lengths[season - 1]) return 0;
+        return lengths.slice(0, season - 1).reduce((a, b) => a + b, 0) + within;
+      }
       return within;
     }
     match = raw.match(/\b(?:episode|ep\.?)\s*#?\s*(\d{1,3})\b/i);
     if (!match) match = raw.match(/\/episode[-_/](\d{1,3})(?:\/|$)/i);
     if (!match) return 0;
-    return Number(match[1]);
-  }
-
-  function estimateProgress(show, state) {
-    const ids = show.episodes.map((item) => item.number);
-    if (!ids.length) return { median: 0, safe: 0, confidence: 0 };
-    const max = ids.at(-1);
-    const possibilities = [0, ...ids];
-    const survival = (episode) => {
-      if (episode <= 0) return 1;
-      const ageDays = Math.max(0, max - episode) * 7;
-      return 0.7 * (1 - Math.exp(-ageDays / 120));
-    };
-    const probabilities = possibilities.map((episode, i) => {
-      if (i === 0) return Math.max(0.01, 1 - survival(ids[0]));
-      const next = ids[i] ?? max + 1;
-      return Math.max(0.001, survival(episode) - (i < ids.length ? survival(next) : 0));
-    });
-    const confirmed = Number(state.confirmed) || 0;
-    let total = 0;
-    const events = (state.events || []).slice(-40);
-    for (let i = 0; i < possibilities.length; i++) {
-      const episode = possibilities[i];
-      let weight = episode < confirmed ? 0 : probabilities[i];
-      for (const event of events) {
-        const seen = episode >= event.episode;
-        const p = event.kind === "confirmed" ? 0.995 : 0.68;
-        weight *= seen ? p : 1 - p;
-      }
-      probabilities[i] = weight;
-      total += weight;
-    }
-    if (!total) return { median: confirmed, safe: confirmed, confidence: 1 };
-    let cumulative = 0;
-    let median = confirmed;
-    let safe = confirmed;
-    let medianSet = false;
-    let safeSet = false;
-    for (let i = 0; i < possibilities.length; i++) {
-      probabilities[i] /= total;
-      cumulative += probabilities[i];
-      if (!medianSet && cumulative >= 0.5) {
-        median = possibilities[i];
-        medianSet = true;
-      }
-      if (!safeSet && cumulative >= 0.2) {
-        safe = possibilities[i];
-        safeSet = true;
-      }
-    }
-    const entropy = -probabilities.reduce((sum, p) => sum + (p ? p * Math.log(p) : 0), 0);
-    const confidence = Math.max(0, Math.min(1, 1 - entropy / Math.log(probabilities.length)));
-    return { median, safe, confidence };
-  }
-
-  async function recordBrowsing(context) {
-    if (!context.showId || !context.episode) return;
-    const key = "browse:" + context.showId + ":" + location.pathname;
-    const saved = await chrome.storage.local.get({ progressByShow: {}, evidenceKeys: [] });
-    if (saved.evidenceKeys.includes(key)) return;
-    const progressByShow = saved.progressByShow || {};
-    const state = progressByShow[context.showId] || { confirmed: 0, events: [] };
-    state.events = [...(state.events || []), { episode: context.episode, kind: "browse", at: Date.now() }].slice(-40);
-    progressByShow[context.showId] = state;
-    const evidenceKeys = [...saved.evidenceKeys, key].slice(-250);
-    await chrome.storage.local.set({ progressByShow, evidenceKeys });
-  }
-
-  async function setProgress(showId, episode, replace = false) {
-    const saved = await chrome.storage.local.get({ progressByShow: {} });
-    const progressByShow = saved.progressByShow || {};
-    const state = progressByShow[showId] || { confirmed: 0, events: [] };
-    state.confirmed = replace ? episode : Math.max(Number(state.confirmed) || 0, episode);
-    const history = replace ? (state.events || []).filter((event) => event.kind !== "confirmed") : (state.events || []);
-    state.events = episode ? [...history, { episode, kind: "confirmed", at: Date.now() }].slice(-40) : history;
-    progressByShow[showId] = state;
-    await chrome.storage.local.set({ progressByShow, activeShow: showId });
-    return { ok: true, episode };
+    const episode = Number(match[1]);
+    return episode <= SGProgressControls.episodeLimit(show) ? episode : 0;
   }
 
   // Language-model index for one show, built once per page from the episode summaries.
@@ -181,33 +110,35 @@
     return indexCache.get(showId);
   }
 
-  // Decision rule (research/REPORT.md, research/real/results.md):
-  //   known show   : P = sigma(a0 + a1*T(s)) * sigma(c0 + c1*F(s, tau))   "is it about the story?" x "is that story after tau?"
-  //   unknown show : P = sigma(a0 + a1*T(s))                                only the first question can be asked
-  // T = spoiler-language score (Naive Bayes, learned from Reddit spoiler tags), F = future-vs-past score from the summaries.
-  // Without spoiler_model.js it falls back to the calibrated-threshold rule and the IMDb classifier.
-  function judge(text, showId, show, progress) {
-    const M = globalThis.SG_SPOILER_MODEL;
-    if (show) {
-      const index = showIndex(showId, show);
-      if (M) {
-        const T = Core.languageScore(text, M.weights);
-        const F = Core.spoil(text, index, progress).score;
-        const p = Core.spoilerProbability(T, F, M);
-        return p > M.threshold ? { episode: Core.likelyEpisode(text, index, progress), score: p } : null;
-      }
-      const verdict = Core.assess(text, index, progress);
+  function judge(d, showId, show, tau) {
+    const model = (show && globalThis.SG_TRANSFER_MODEL) || globalThis.SG_SPOILER_MODEL;
+    const index = show ? showIndex(showId, show) : null;
+    if (model) {
+      const score = Core.scorePassage(d, index, tau, model);
+      const threshold = index ? model.threshold : model.textOnlyThreshold;
+      if (score > threshold) return { episode: index ? Core.likelyEpisode(d, index, tau) : 0, score };
+      return null;
+    }
+    // Without the trained model, use the unigram threshold or the IMDb classifier.
+    if (index) {
+      if (!(index.numbers.at(-1) > tau)) return null;
+      const verdict = Core.assess(d, index, tau);
       return verdict?.spoiler ? { episode: verdict.episode, score: verdict.score } : null;
     }
-    if (M) {
-      const p = Core.spoilerProbability(Core.languageScore(text, M.weights), null, M);
-      return p > M.textOnlyThreshold ? { episode: 0, score: p } : null;
-    }
     if (globalThis.SG_MODEL) {
-      const probability = predict(text, globalThis.SG_MODEL);
+      const probability = predict(d, globalThis.SG_MODEL);
       return probability >= globalThis.SG_MODEL.threshold ? { episode: 0, score: probability } : null;
     }
     return null;
+  }
+
+  // Keep a caption and its media under the same click-to-reveal mask. Avoid
+  // promoting a comment to a whole discussion or hiding a long article.
+  function mediaBlock(element) {
+    const block = element.closest('[slot="comment"], shreddit-post, article, [role="article"], figure');
+    if (!block || block.querySelector("shreddit-comment, article, [role='article']")) return null;
+    if (block.querySelectorAll("p").length > 1 && !block.matches('shreddit-post, [slot="comment"]')) return null;
+    return block.querySelector("img, picture, video") ? block : null;
   }
 
   function collectCandidates(root, candidates) {
@@ -221,45 +152,77 @@
     });
     while (walker.nextNode()) {
       const element = walker.currentNode.parentElement;
-      const block = element.closest("article, li, blockquote, [role='article'], [role='listitem'], [data-testid*='comment'], [data-testid*='review'], [class*='comment'], [class*='review'], shreddit-comment, p, .message") || element;
-      if (block !== root && block !== document.body) candidates.add(block);
+      const comment = element.closest("shreddit-comment");
+      if (comment) {
+        // Reddit places usernames and action controls alongside the comment's text slot.
+        const body = element.closest('[slot="comment"]');
+        if (body && comment.contains(body)) candidates.add(body);
+        continue;
+      }
+      const block = element.closest("article, li, blockquote, [role='article'], [role='listitem'], [data-testid*='comment'], [data-testid*='review'], [class*='comment'], [class*='review'], p, .message") || element;
+      if (block !== root && block !== document.body) candidates.add(mediaBlock(element) || block);
+    }
+    // Text walking alone never visits a post consisting only of an image.
+    for (const image of root.querySelectorAll("img[alt]")) {
+      if (image.closest("[data-sg-ui], button, [contenteditable='true']")) continue;
+      const block = mediaBlock(image);
+      if (block) candidates.add(block);
     }
     for (const element of root.querySelectorAll("*")) if (element.shadowRoot) collectCandidates(element.shadowRoot, candidates);
+  }
+
+  function passages(node) {
+    const text = String(node.innerText || node.textContent || "").trim();
+    const descriptions = Array.from(node.querySelectorAll("img[alt]"), (img) => img.alt.trim());
+    return [text, ...new Set(descriptions.filter(Boolean))];
   }
 
   async function scanNow() {
     const data = await getCatalog();
     const context = await getContext();
     const show = data.shows[context.showId];
-    document.querySelectorAll("[" + MARK + "]").forEach((node) => {
+    for (const node of lastResults) {
       node.classList.remove("sg-spoiler", "sg-revealed");
       node.removeAttribute(MARK);
       node.removeAttribute("data-sg-reason");
       node.removeAttribute("data-sg-episode");
-    });
+      delete node.dataset.sgShow;
+    }
+    lastResults = [];
+    updateProgressPrompt(context, show);
+    if (context.mode === "ignore") return { count: 0, ...context };
     const candidates = new Set();
     if (document.body) collectCandidates(document.body, candidates);
     const hits = [];
-    const savedProgress = await chrome.storage.local.get({ progressByShow: {} });
-    const state = savedProgress.progressByShow?.[context.showId] || { confirmed: 0, events: [] };
-    const progress = context.safeProgress || state.confirmed || 0;
+    const tau = context.safeProgress;
     for (const node of candidates) {
       if (node.closest("header, nav, footer, aside")) continue;
-      const text = String(node.innerText || node.textContent || "").trim();
-      if (text.length < 45 || text.length > 5000) continue;
-      const result = judge(text, context.showId, show, progress);
+      const parts = passages(node);
+      let result = null;
+      for (const text of parts) {
+        if (!text || text.length > 5000) continue;
+        if (text.length < 45 && !(show && globalThis.SG_TRANSFER_MODEL &&
+            node.matches('article, [role="article"], figure, shreddit-post, [slot="comment"], p') &&
+            Core.styleTokens(text).length >= 5)) continue;
+        result = judge(text, context.showId, show, tau);
+        if (result) break;
+      }
       if (!result) continue;
       node.setAttribute(MARK, "true");
+      node.dataset.sgShow = context.showId;
       node.setAttribute("data-sg-episode", String(result.episode));
       node.setAttribute("data-sg-reason", show
         ? "可能涉及 " + context.showTitle + " 第 " + result.episode + " 集以後的劇情"
         : "模型判定可能含劇透");
+      addStyles(node.getRootNode());
       node.classList.add("sg-spoiler");
-      hits.push({ node, episode: result.episode, score: result.score });
+      const previous = revealed.get(node);
+      if (previous?.showId === context.showId && previous.text === JSON.stringify(parts)) node.classList.add("sg-revealed");
+      else revealed.delete(node);
+      hits.push(node);
     }
     lastResults = hits;
-    if (hits.length) showAlert(hits, context);
-    return { count: hits.length, showId: context.showId, estimate: context.estimate, safeProgress: context.safeProgress };
+    return { count: hits.length, ...context };
   }
 
   function predict(text, model) {
@@ -287,71 +250,152 @@
     return 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, score))));
   }
 
-  function showAlert(hits, context) {
-    let host = document.querySelector("#sg-progress-alert");
-    if (host) host.remove();
-    host = document.createElement("div");
-    host.id = "sg-progress-alert";
+  function updateProgressPrompt(context, show) {
+    const existing = document.querySelector("#sg-progress-prompt");
+    if (show && !context.mode && existing?.dataset.showId === context.showId) return;
+    existing?.remove();
+    if (!show || context.mode) return;
+
+    const host = document.createElement("div");
+    host.id = "sg-progress-prompt";
     host.dataset.sgUi = "true";
+    host.dataset.showId = context.showId;
     const shadow = host.attachShadow({ mode: "open" });
-    const episode = Math.max(0, ...hits.map((hit) => hit.episode));
-    shadow.innerHTML = [
-      "<style>:host{all:initial}.backdrop{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:start center;padding:9vh 16px 16px;background:rgba(14,25,19,.42);font:14px/1.5 system-ui,sans-serif}.card{width:min(430px,calc(100vw - 32px));padding:22px;border-radius:16px;background:#fff;color:#202722;box-shadow:0 18px 60px rgba(0,0,0,.28)}h2{margin:0 0 8px;font-size:18px}p{margin:0 0 14px;color:#526058}.actions{display:flex;gap:8px;flex-wrap:wrap}button{border:0;border-radius:8px;padding:9px 14px;background:#28634c;color:white;font:inherit;font-weight:650;cursor:pointer}.secondary{background:#e9eee9;color:#26392e}</style>",
-      "<div class='backdrop' role='dialog' aria-modal='true'><section class='card'><h2>SpoilerGuard 遮住了可能的後續劇情</h2><p class='summary'></p><div class='actions'><button class='seen' type='button'>我看過這集</button><button class='close secondary' type='button'>繼續閱讀</button></div></section></div>"
-    ].join("");
-    const summary = context.showTitle
-      ? "估計進度約第 " + context.estimate + " 集；先用較保守的第 " + context.safeProgress + " 集做保護。遮住 " + hits.length + " 則內容。"
-      : "遮住 " + hits.length + " 則可能含劇透的內容。";
-    shadow.querySelector(".summary").textContent = summary;
-    const seenButton = shadow.querySelector(".seen");
-    if (!context.showId || !episode) seenButton.hidden = true;
-    else seenButton.textContent = "我看過第 " + episode + " 集";
-    seenButton.addEventListener("click", async () => {
-      await setProgress(context.showId, episode);
-      host.remove();
-      scanNow();
+    shadow.innerHTML = `
+      <style>
+        :host { all: initial; position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; }
+        form { box-sizing: border-box; width: min(330px, calc(100vw - 32px)); padding: 16px; border: 1px solid #d7ded8;
+          border-radius: 12px; background: #fff; color: #202722; box-shadow: 0 6px 24px #0002; font: 14px/1.45 system-ui, sans-serif; }
+        h2 { margin: 0; font-size: 16px; }
+        p { margin: 5px 0 12px; color: #526058; }
+        .fields, .actions { display: flex; gap: 8px; }
+        label { flex: 1; min-width: 0; }
+        select { display: block; width: 100%; margin-top: 3px; padding: 7px; font: inherit; }
+        .actions { flex-wrap: wrap; margin-top: 12px; }
+        button { border: 0; border-radius: 7px; padding: 8px 10px; background: #28634c; color: #fff; font: inherit; cursor: pointer; }
+        button.secondary { background: #e9f0eb; color: #214b38; }
+        p:empty { display: none; }
+      </style>
+      <form aria-labelledby="title">
+        <h2 id="title">設定觀看進度</h2>
+        <p id="show-title"></p>
+        <div class="fields">
+          <label>季<select id="season"></select></label>
+          <label>集<select id="episode"></select></label>
+        </div>
+        <div class="actions">
+          <button type="submit">儲存進度</button>
+          <button type="button" class="secondary">我不介意劇透</button>
+        </div>
+        <p role="status"></p>
+      </form>`;
+    shadow.querySelector("#show-title").textContent = show.title + " · 選擇你最後看完的一集";
+    const episode = shadow.querySelector("#episode");
+    SGProgressControls.fill(shadow.querySelector("#season"), episode, show);
+    const form = shadow.querySelector("form");
+    const buttons = shadow.querySelectorAll("button");
+
+    async function save(ignore) {
+      buttons.forEach((button) => { button.disabled = true; });
+      try {
+        const result = await chrome.runtime.sendMessage({
+          type: "SG_SAVE_PROGRESS", showId: context.showId, episode: Number(episode.value), replace: true, ignore,
+        });
+        if (result?.ok) {
+          host.remove();
+          scheduleScan();
+          return;
+        }
+      } catch {}
+      shadow.querySelector('[role="status"]').textContent = "儲存失敗，請再試一次。";
+      buttons.forEach((button) => { button.disabled = false; });
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      save(false);
     });
-    shadow.querySelector(".close").addEventListener("click", () => host.remove());
+    buttons[1].addEventListener("click", () => save(true));
     document.documentElement.append(host);
   }
 
-  function addStyles() {
-    if (document.querySelector("#sg-progress-style")) return;
+  function addStyles(root = document) {
+    if (root.querySelector("#sg-progress-style")) return;
     const style = document.createElement("style");
     style.id = "sg-progress-style";
-    style.textContent = "[" + MARK + "].sg-spoiler:not(.sg-revealed){position:relative!important;color:transparent!important;text-shadow:0 0 9px rgba(20,27,23,.9)!important;background:#29342e!important;border-radius:5px!important;cursor:pointer!important;user-select:none!important}[" + MARK + "].sg-spoiler:not(.sg-revealed)::after{content:'可能的劇透 · 點擊顯示';position:absolute;inset:0;display:grid;place-items:center;color:white;text-shadow:none;font:12px/1.2 sans-serif;white-space:nowrap;overflow:hidden;border-radius:inherit}[" + MARK + "].sg-revealed{outline:2px solid #739b82!important}[" + MARK + "].sg-revealed::before{content:'SpoilerGuard · ' attr(data-sg-reason);display:block;color:#315c43;font:11px/1.4 sans-serif}";
-    document.documentElement.append(style);
+    const mask = `[${MARK}].sg-spoiler:not(.sg-revealed)`;
+    style.textContent = `
+      ${mask} {
+        position: relative !important;
+        isolation: isolate !important;
+        overflow: clip !important;
+        color: transparent !important;
+        background: #29342e !important;
+        border-radius: 5px !important;
+        cursor: pointer !important;
+        user-select: none !important;
+      }
+      ${mask} :is(img, picture, video, canvas, iframe) {
+        opacity: 0 !important;
+      }
+      ${mask}::after {
+        content: "可能的劇透 · 點擊顯示";
+        position: absolute !important;
+        inset: 0 !important;
+        z-index: 2147483647 !important;
+        display: grid;
+        place-items: center;
+        background: #29342e !important;
+        color: white !important;
+        font: 12px/1.2 sans-serif;
+        border-radius: inherit;
+      }
+      [${MARK}].sg-revealed { outline: 2px solid #739b82 !important; }
+      [${MARK}].sg-revealed::before {
+        content: "SpoilerGuard · " attr(data-sg-reason);
+        display: block;
+        color: #315c43;
+        font: 11px/1.4 sans-serif;
+      }
+    `;
+    (root === document ? document.documentElement : root).append(style);
   }
 
   document.addEventListener("click", (event) => {
-    const target = event.target?.closest?.("[" + MARK + "]");
-    if (target) target.classList.toggle("sg-revealed");
-  });
-
-  async function start() {
-    addStyles();
-    const context = await getContext().catch(() => null);
-    if (!context) return;
-    if (context.showId && context.episode) {
-      setTimeout(async () => {
-        const stillOnPage = location.href === context.url;
-        if (!stillOnPage) return;
-        await recordBrowsing(context);
-        scanNow();
-      }, 20000);
+    const target = event.composedPath().find((node) => node instanceof Element && node.hasAttribute(MARK));
+    if (!target) return;
+    if (!target.classList.contains("sg-revealed")) {
+      event.preventDefault();
+      event.stopPropagation();
     }
-    await scanNow();
-    let timer;
-    const observer = new MutationObserver((records) => {
-      const changed = records.some((record) => record.type === "characterData" || [...record.addedNodes].some((node) =>
-        node.nodeType === Node.TEXT_NODE || (node.nodeType === Node.ELEMENT_NODE && !node.closest("[data-sg-ui]") && node.tagName !== "STYLE")
-      ));
-      if (!changed) return;
-      clearTimeout(timer);
-      timer = setTimeout(scanNow, 800);
-    });
-    if (document.body) observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    if (target.classList.toggle("sg-revealed")) {
+      revealed.set(target, { showId: target.dataset.sgShow, text: JSON.stringify(passages(target)) });
+    } else {
+      revealed.delete(target);
+    }
+  }, true);
+
+  function scheduleScan(delay = 0) {
+    clearTimeout(timer);
+    timer = setTimeout(() => scanNow().catch(() => {}), delay);
   }
 
-  chrome.storage.local.get({ activeShow: "", progressByShow: {} }, () => start());
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.progressByShow) scheduleScan();
+  });
+
+  function start() {
+    addStyles();
+    const observer = new MutationObserver((records) => {
+      const changed = records.some((record) => record.type === "attributes" || record.type === "characterData" || [...record.addedNodes].some((node) =>
+        node.nodeType === Node.TEXT_NODE || (node.nodeType === Node.ELEMENT_NODE && !node.closest("[data-sg-ui]") && node.tagName !== "STYLE")
+      ));
+      if (changed) scheduleScan(800);
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributeFilter: ["alt"] });
+    scheduleScan();
+  }
+
+  if (document.body) start();
+  else document.addEventListener("DOMContentLoaded", start, { once: true });
 })();

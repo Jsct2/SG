@@ -102,7 +102,7 @@ def main():
     cols = ["threads", "comments", "comments with spoiler markup", "spoiler passages", "safe passages (all)", "safe passages (kept)", "fan-text comments"]
     lines = ["# Real Reddit spoiler dataset", "",
              "Built by `research/real/build_dataset.py` from episode-discussion threads crawled by `scripts/crawl_reddit.py`. "
-             "Comment text stays in `data/reddit/` (not in git); `research/real/threads.json` lists the threads.", "",
+             "Full threads stay in `data/reddit/`. See [thread IDs](threads.json) and the [curated v4 inputs](../../data/v4/README.md).", "",
              f"Passages are {MIN_WORDS}–{MAX_WORDS} words. Safe passages are length-matched to spoiler passages, {SAFE_PER_SPOILER} per spoiler.", "",
              "| Show | " + " | ".join(cols) + " |", "|---|" + "---:|" * len(cols)]
     for show in sorted(stats): lines.append(f"| {show} | " + " | ".join(f"{stats[show][c]:,}" for c in cols) + " |")

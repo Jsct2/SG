@@ -19,6 +19,7 @@ ALIASES = ROOT / "sources" / "aliases.json"
 OUTPUT = ROOT / "extension" / "episode_catalog.json"
 
 SHOW_ALIASES = {
+    "friends": ["howyoudoin", "friends tv show", "tt0108778", "六人行", "老友記"],
     "attack_on_titan": ["aot", "shingeki no kyojin"],
     "better_call_saul": ["bcs"],
     "demon_slayer_kimetsu_no_yaiba": ["demon slayer", "kimetsu no yaiba"],
@@ -31,6 +32,7 @@ SHOW_ALIASES = {
 }
 
 NAMES = {
+    "friends": "Friends",
     "arcane": "Arcane",
     "attack_on_titan": "Attack on Titan",
     "better_call_saul": "Better Call Saul",

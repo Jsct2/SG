@@ -1,0 +1,15 @@
+{
+  "name": "spoilerguard",
+  "private": true,
+  "scripts": {
+    "test": "npm run test:unit && playwright test --project=fixture --project=friends",
+    "test:unit": "node --test tests/spoiler_core.test.cjs",
+    "test:demo": "playwright test --project=fixture",
+    "test:friends": "playwright test --project=friends",
+    "test:reddit": "playwright test --project=reddit --headed",
+    "demo:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "playwright": "1.64.1"
+  }
+}
