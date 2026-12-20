@@ -1,0 +1,7 @@
+{
+  "loss": ["dies","died","dying","death","dead","murdered","killed","rip","funeral","grave","beheaded","sacrifice","sacrificed","goodbye","farewell","slain","respects","executed","buried","corpse","deaths","mourn","tombstone"],
+  "reveal": ["reveal","revealed","reveals","finds","realizes","discovers","discovery","realized","revelation","exposed","identity","hidden","truth","recognizes","explanation","twist","confession","secret","finally"],
+  "blast": ["bomb","detonates","bombs","exploded","explosion","explodes","blast","explosive","detonated","blown","blew","explosions"],
+  "betrayal": ["betrayed","betrayal","betraying","betrays","backstab","betray","traitor","traitors","treason","doublecrossed"],
+  "union": ["wedding","proposal","weds","married","marriage","kiss","kisses","kissed","marry","marries","proposed","engaged","dating","honeymoon","engagement"]
+}

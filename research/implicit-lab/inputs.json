@@ -1,0 +1,9 @@
+{
+  "extension/spoiler_core.js": "cd827fa6127095d7446f15955140e73fe80f8546b8970eb521c9eb2b42160b35",
+  "extension/spoiler_model.js": "36edeb0969d6a34cbc5adc191b20edd9bfec24ea413a801b8880dde56aceae71",
+  "extension/episode_catalog.json": "9d4c0a84aaee75388deb78b3f2d3299e698c691e95620cfec5f76b381e0d20ef",
+  "research/implicit-lab/implicit_core.js": "06a32b26038532fa92abd4772b48c4d7745c1ed6414f3e5b337fe6a451a498f5",
+  "research/implicit-lab/implicit_model.js": "f8f96e247d142c04f220d7f2117c3f7fe739b0dc5fdcd477655806da074297dd",
+  "research/implicit-lab/thread_core.js": "a8491a0b64ec007cdd6b0f27e7fac2d46edc23add7ce171186fa52cd177f02ae",
+  "research/implicit-lab/thread_model.js": "fa9bf1517a3fa6115cd2093d00ac69eb6c8f9df7cd1a4fc8aae267bc04b12547"
+}

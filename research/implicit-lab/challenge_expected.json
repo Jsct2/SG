@@ -1,0 +1,82 @@
+{
+  "pr": {
+    "tp": 7,
+    "fp": 4,
+    "fn": 23,
+    "tn": 16,
+    "maskedAfter": 5,
+    "cleared": 2,
+    "byType": {
+      "hint": 3,
+      "symbols": 0,
+      "allusion": 4,
+      "opinion": 1,
+      "speculation": 3
+    },
+    "f1": 0.3415
+  },
+  "new": {
+    "tp": 20,
+    "fp": 0,
+    "fn": 10,
+    "tn": 20,
+    "maskedAfter": 7,
+    "cleared": 13,
+    "byType": {
+      "hint": 6,
+      "symbols": 8,
+      "allusion": 6,
+      "opinion": 0,
+      "speculation": 0
+    },
+    "f1": 0.8
+  },
+  "thread": {
+    "tp": 21,
+    "fp": 6,
+    "fn": 9,
+    "tn": 14,
+    "maskedAfter": 2,
+    "cleared": 19,
+    "byType": {
+      "hint": 7,
+      "symbols": 8,
+      "allusion": 6,
+      "opinion": 1,
+      "speculation": 5
+    },
+    "f1": 0.7368
+  },
+  "strict": {
+    "tp": 24,
+    "fp": 3,
+    "fn": 6,
+    "tn": 17,
+    "maskedAfter": 9,
+    "cleared": 15,
+    "byType": {
+      "hint": 7,
+      "symbols": 9,
+      "allusion": 8,
+      "opinion": 3,
+      "speculation": 0
+    },
+    "f1": 0.8421
+  },
+  "threadStrict": {
+    "tp": 26,
+    "fp": 12,
+    "fn": 4,
+    "tn": 8,
+    "maskedAfter": 7,
+    "cleared": 19,
+    "byType": {
+      "hint": 8,
+      "symbols": 9,
+      "allusion": 9,
+      "opinion": 5,
+      "speculation": 7
+    },
+    "f1": 0.7647
+  }
+}
