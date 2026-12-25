@@ -6,14 +6,14 @@
 !/data/v4/reddit.jsonl
 !/data/v4/friends.json
 # v5 pipeline: raw downloads and full comment tables stay local (Reddit users' text).
-# Commit the Wikipedia tables, thread list, reports, final dataset and MANIFEST.
-!/data/clean/
-/data/clean/*
-!/data/clean/episodes.jsonl
-!/data/clean/threads.jsonl
-!/data/clean/report.json
-!/data/clean/sources.json
-!/data/dataset/
+# Commit the final training data (data/: documents, dictionary, summaries, test set, MANIFEST).
+!/data/documents/
+!/data/summaries/
+!/data/test/
+!/data/*.txt
+!/data/MANIFEST.json
+# Downloads and intermediate tables stay local: they hold raw Reddit threads.
+/cache/
 __pycache__/
 *.py[cod]
 .venv/

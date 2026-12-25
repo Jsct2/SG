@@ -1,0 +1,1 @@
+Nah that's not the issue I'm looking at. ê is exactly equal to e since e is a constant. Doesnt matter what power you raise it by, you will still end up subtracting the same number from itself. Wondering if ê could mean something different to how it's usually used in statistics?

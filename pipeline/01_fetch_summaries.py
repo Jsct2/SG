@@ -2,7 +2,7 @@
 
     python pipeline/01_fetch_summaries.py [--offline] [--only show,show]
 
-Writes data/raw/wikipedia/<show>/<revision>.json: the MediaWiki `action=parse` HTML plus page title,
+Writes cache/raw/wikipedia/<show>/<revision>.json: the MediaWiki `action=parse` HTML plus page title,
 revision and fetch time. Files already present are reused (the cache), so reruns resume. With --offline
 nothing is downloaded and a missing page is an error.
 """
@@ -68,8 +68,8 @@ def main():
             print(f"  {show}: {parsed['title']} ({parsed['revid']})", flush=True)
             time.sleep(2)
     if missing:
-        sys.exit("Offline, and these pages are not in data/raw/wikipedia:\n  " + "\n  ".join(missing))
-    print(f"Wikipedia: {fetched} pages downloaded, the rest reused from data/raw/wikipedia")
+        sys.exit("Offline, and these pages are not in cache/raw/wikipedia:\n  " + "\n  ".join(missing))
+    print(f"Wikipedia: {fetched} pages downloaded, the rest reused from cache/raw/wikipedia")
 
 
 if __name__ == "__main__":

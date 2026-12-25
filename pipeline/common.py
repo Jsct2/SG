@@ -8,9 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config" / "shows.json"
 ALIASES = ROOT / "sources" / "aliases.json"
-RAW = ROOT / "data" / "raw"
-CLEAN = ROOT / "data" / "clean"
-DATASET = ROOT / "data" / "dataset"
+RAW = ROOT / "cache" / "raw"      # untouched downloads (git-ignored)
+CLEAN = ROOT / "cache" / "clean"  # tidy intermediate tables (git-ignored)
+DATA = ROOT / "data"              # final training format (PA-2/PA-3 layout)
 CATALOG = ROOT / "extension" / "episode_catalog.json"
 
 

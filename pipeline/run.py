@@ -1,7 +1,7 @@
 """Run the whole v5 data pipeline: fetch, clean, build, validate.
 
     python pipeline/run.py             # download what is missing, then rebuild everything
-    python pipeline/run.py --offline   # rebuild data/clean and data/dataset from data/raw, no network
+    python pipeline/run.py --offline   # rebuild cache/clean and data/ from cache/raw, no network
 
 Each step can also run alone (python pipeline/0N_*.py) and stops the run if it fails.
 """

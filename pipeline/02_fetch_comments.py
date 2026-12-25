@@ -1,14 +1,14 @@
 """Step 2: Reddit episode threads and comment trees from Arctic Shift.
 
     python pipeline/02_fetch_comments.py                    # search, verify, download missing threads
-    python pipeline/02_fetch_comments.py --offline          # check data/raw/reddit only
-    python pipeline/02_fetch_comments.py --seed data        # copy the v4 crawl into data/raw/reddit, unchanged
+    python pipeline/02_fetch_comments.py --offline          # check cache/raw/reddit only
+    python pipeline/02_fetch_comments.py --seed data        # copy the v4 crawl into cache/raw/reddit, unchanged
 
 Raw layout (git-ignored, never committed):
-  data/raw/reddit/search/<show>.json        Arctic Shift thread search results
-  data/raw/reddit/comments/<show>.jsonl     comment trees, one comment per line, appended per thread
-  data/raw/reddit/friends/<thread>.json     the four Friends test threads
-  data/raw/reddit/SEEDED.json               provenance of files copied from the v4 crawl (--seed)
+  cache/raw/reddit/search/<show>.json        Arctic Shift thread search results
+  cache/raw/reddit/comments/<show>.jsonl     comment trees, one comment per line, appended per thread
+  cache/raw/reddit/friends/<thread>.json     the four Friends test threads
+  cache/raw/reddit/SEEDED.json               provenance of files copied from the v4 crawl (--seed)
 
 Seeding copies files byte for byte. The v4 thread search came from PullPush and is kept as
 search_pullpush_v4.json; step 3 uses it only for shows with no Arctic Shift search yet, and says so.
@@ -30,7 +30,7 @@ FIELDS = ("id", "link_id", "parent_id", "author", "body", "score", "created_utc"
 
 
 def seed(source):
-    """Copy the v4 crawl (data/reddit, data/friends) into data/raw/reddit without changing a byte."""
+    """Copy the v4 crawl (data/reddit, data/friends) into cache/raw/reddit without changing a byte."""
     source = Path(source).resolve()
     copies = [(source / "reddit" / "threads_discovered.json", REDDIT / "search_pullpush_v4.json")]
     copies += [(p, REDDIT / "comments" / p.name) for p in sorted((source / "reddit" / "comments").glob("*.jsonl"))]
@@ -115,14 +115,14 @@ def offline():
     if not any((REDDIT / "search").glob("*.json")) and not (REDDIT / "search_pullpush_v4.json").exists():
         problems.append("no thread search results")
     if problems:
-        sys.exit("Offline, and data/raw/reddit is incomplete:\n  " + "\n  ".join(problems))
-    print("Reddit: using data/raw/reddit as is")
+        sys.exit("Offline, and cache/raw/reddit is incomplete:\n  " + "\n  ".join(problems))
+    print("Reddit: using cache/raw/reddit as is")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline", action="store_true")
-    ap.add_argument("--seed", metavar="DIR", help="copy the v4 crawl from DIR (normally data) into data/raw/reddit")
+    ap.add_argument("--seed", metavar="DIR", help="copy the v4 crawl from DIR (normally data) into cache/raw/reddit")
     args = ap.parse_args()
     if args.seed:
         seed(args.seed)

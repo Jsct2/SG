@@ -1,4 +1,4 @@
-"""Step 3: turn data/raw into tidy tables in data/clean. Reads data/raw and config only.
+"""Step 3: turn cache/raw into tidy tables in cache/clean. Reads cache/raw and config only.
 
     python pipeline/03_clean.py
 
