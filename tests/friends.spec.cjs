@@ -65,11 +65,15 @@ test("Friends · real Reddit comments and a progress change at S4E12", async ({}
       [kind, rows.filter(r => r.kind === kind && expected.includes(r.id)).length]));
     expect(counts).toEqual({ implicit: 18, explicit: 33, safe: 78 });
 
-    // A selected real indirect reference with an image beside the comment.
-    const example = rows.find(r => r.id === "jp72pz9");
     // Reproduce the two worked examples in the Chinese model report.
-    expect(Core.scorePassage(example.text, index, 84, model)).toBeCloseTo(0.3149, 4);
-    expect(Core.scorePassage(example.text, index, 85, model)).toBeCloseTo(0.1523, 4);
+    const reportExample = rows.find(r => r.id === "jp72pz9");
+    expect(Core.scorePassage(reportExample.text, index, 84, model)).toBeCloseTo(0.3149, 4);
+    expect(Core.scorePassage(reportExample.text, index, 85, model)).toBeCloseTo(0.1523, 4);
+    // Class demo: a real explicit reference to Phoebe's pregnancy, shown with an image beside it.
+    // It stays masked through S4E11 and unmasks at S4E12, when the embryos are implanted.
+    const example = rows.find(r => r.id === "lewm0v3");
+    expect(Core.scorePassage(example.text, index, 84, model)).toBeCloseTo(0.4078, 4);
+    expect(Core.scorePassage(example.text, index, 85, model)).toBeCloseTo(0.1971, 4);
     await page.locator("main").evaluate((main, text) => {
       main.innerHTML = '<h1>Friends</h1><h2></h2><article><p></p><img width="160" height="64"></article>';
       main.querySelector("p").textContent = text;
