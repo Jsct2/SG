@@ -9,7 +9,7 @@
 // Words that never occur in the summaries carry no evidence about past vs future and are left out of the mean.
 // Additive smoothing avoids the whole-show background distribution used in the original Dirichlet model,
 // which places some of the future vocabulary into M_<=tau and blurs the contrast
-// (see research/progress/results.md for the comparison).
+// (comparison: research/progress/results.md at tag v4-final).
 //
 // Before scoring, fan nicknames are expanded to canonical names ("chicken man" -> "chicken man gus fring")
 // so indirect references share vocabulary with the summaries.
@@ -335,7 +335,7 @@
   }
 
   // Word unigrams and bigrams with sublinear TF-IDF, L2 normalization and
-  // seven timeline features. See research/transfer/experiment.py.
+  // seven timeline features. See model/experiment.py and model/REPORT.md.
   function transferScore(d, index, tau, model) {
     if (!index || !(index.numbers.at(-1) > tau)) return 0;
     const tokens = lexicalTokens(d);
@@ -383,7 +383,7 @@
 
   // ---------------------------------------------------------------- spoiler language (show-independent)
   // T(d) = mean over known terms t in d (stop words kept) of log P(t | c) / P(t | c_bar).
-  // The weights are Naive Bayes log-ratios learned from Reddit spoiler tags (research/real/experiment.mjs).
+  // The weights are Naive Bayes log-ratios learned from Reddit spoiler tags (research/real/experiment.mjs at tag v4-final).
   // Unigrams: adding bigrams did not help in leave-one-show-out tests and doubles the model size.
   function styleTokens(text) {
     return String(text || "").toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}']+/gu) || [];

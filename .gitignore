@@ -1,19 +1,11 @@
-# Only the curated v4 training and evaluation samples belong in Git.
+# data/ holds only the final dataset (data/README.md). Downloads, intermediate tables and model
+# outputs stay local: cache/ has raw Reddit threads.
 /data/*
-!/data/v4/
-/data/v4/*
-!/data/v4/README.md
-!/data/v4/reddit.jsonl
-!/data/v4/friends.json
-# v5 pipeline: raw downloads and full comment tables stay local (Reddit users' text).
-# Commit the final training data (data/: documents, dictionary, summaries, test set, MANIFEST).
-!/data/documents/
-!/data/summaries/
-!/data/test/
-!/data/*.txt
+!/data/shows/
 !/data/MANIFEST.json
-# Downloads and intermediate tables stay local: they hold raw Reddit threads.
+!/data/README.md
 /cache/
+/model/output/
 __pycache__/
 *.py[cod]
 .venv/

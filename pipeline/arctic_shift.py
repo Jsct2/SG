@@ -1,6 +1,6 @@
 """Arctic Shift client (https://arctic-shift.photon-reddit.com): thread search and comment trees, with retries.
 
-Same requests as scripts/arctic_shift.py, without the PullPush fallback.
+Same requests as v4's scripts/arctic_shift.py (tag v4-final), without the PullPush fallback.
 """
 import json
 import time

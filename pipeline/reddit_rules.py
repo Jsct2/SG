@@ -1,7 +1,7 @@
 """Reddit rules: thread title -> episode, spoiler-tag extraction, cleaning, anonymisation.
 
 The title rules and labelling rules are copied unchanged from scripts/crawl_reddit.py and
-research/real/build_dataset.py (v4), so v5 differs from v4 only in where the data comes from.
+research/real/build_dataset.py (v4, tag v4-final), so v5 differs from v4 only in where the data comes from.
 """
 import hashlib
 import html

@@ -2,7 +2,7 @@
 const { test, expect, chromium } = require("playwright/test");
 const path = require("node:path");
 const { existsSync } = require("node:fs");
-const friendsRows = require("../research/transfer/friends.cjs");
+const friendsRows = require("../model/friends.cjs");
 const Core = require("../extension/spoiler_core.js");
 const { shows } = require("../extension/episode_catalog.json");
 require("../extension/transfer_model.js");
@@ -16,7 +16,7 @@ const index = Core.buildIndex(show.episodes.map(e => ({ number: e.number, text: 
 
 test("Friends · real Reddit comments and a progress change at S4E12", async ({}, info) => {
   const rows = friendsRows();
-  const predictions = path.resolve(__dirname, "../data/friends_predictions.json");
+  const predictions = path.resolve(__dirname, "../model/output/friends_predictions.json");
   const python = existsSync(predictions) ? new Map(require(predictions).map(r => [r.id, r.score])) : null;
   expect(rows.length).toBe(290);
   const expected = [];

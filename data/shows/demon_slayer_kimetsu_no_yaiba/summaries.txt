@@ -1,0 +1,64 @@
+episode	season	episode_in_season	revision_id	title
+1	1	1	1391048677	Cruelty
+2	1	2	1391048677	Trainer Sakonji Urokodaki
+3	1	3	1391048677	Sabito and Makomo
+4	1	4	1391048677	Final Selection
+5	1	5	1391048677	My Own Steel
+6	1	6	1391048677	Swordsman Accompanying a Demon
+7	1	7	1391048677	Muzan Kibutsuji
+8	1	8	1391048677	The Smell of Enchanting Blood
+9	1	9	1391048677	Temari Demon and Arrow Demon
+10	1	10	1391048677	Together Forever
+11	1	11	1391048677	Tsuzumi Mansion
+12	1	12	1391048677	The Boar Bares its Fangs, Zenitsu Sleeps
+13	1	13	1391048677	Something More Important Than Life
+14	1	14	1391048677	The House with the Wisteria Family Crest
+15	1	15	1391048677	Mount Natagumo
+16	1	16	1391048677	Letting Someone Else Go First
+17	1	17	1391048677	You Must Master a Single Thing
+18	1	18	1391048677	A Forged Bond
+19	1	19	1391048677	Hinokami" (Japanese: ヒノカミ)
+20	1	20	1391048677	Pretend Family
+21	1	21	1391048677	Against Corps Rules
+22	1	22	1391048677	Master of the Mansion
+23	1	23	1391048677	Hashira Meeting
+24	1	24	1391048677	Rehabilitation Training
+25	1	25	1391048677	Tsuguko, Kanao Tsuyuri
+26	1	26	1391048677	New Mission
+27	2	1	1389063226	Flame Hashira Kyojuro Rengoku
+28	2	2	1389063226	Deep Sleep
+29	2	3	1389063226	Should Have Been
+30	2	4	1389063226	Insult
+31	2	5	1389063226	Move Forward!
+32	2	6	1389063226	Akaza" (Japanese: 猗窩座)
+33	2	7	1389063226	Set Your Heart Ablaze
+34	2	8	1389063226	Sound Hashira Tengen Uzui
+35	2	9	1389063226	Infiltrating the Entertainment District
+36	2	10	1389063226	What Are You?
+37	2	11	1389063226	Tonight
+38	2	12	1389063226	Things Are Gonna Get Real Flashy!!
+39	2	13	1389063226	Layered Memories
+40	2	14	1389063226	Transformation
+41	2	15	1389063226	Gathering
+42	2	16	1389063226	Defeating an Upper Rank Demon
+43	2	17	1389063226	Never Give Up
+44	2	18	1389063226	No Matter How Many Lives
+45	3	1	1391185171	Someone's Dream
+46	3	2	1391185171	Yoriichi Type Zero
+47	3	3	1391185171	A Sword from Over 300 Years Ago
+48	3	4	1391185171	Thank You, Tokito
+49	3	5	1391185171	Bright Red Sword
+50	3	6	1391185171	Aren't You Going to Become a Hashira?
+51	3	7	1391185171	Awful Villain
+52	3	8	1391185171	The Mu in Muichiro
+53	3	9	1391185171	Mist Hashira Muichiro Tokito
+54	3	10	1391185171	Love Hashira Mitsuri Kanroji
+55	3	11	1391185171	A Connected Bond: Daybreak and First Light
+56	4	1	1372512950	To Defeat Muzan Kibutsuji
+57	4	2	1372512950	Water Hashira Giyu Tomioka's Pain
+58	4	3	1372512950	Fully Recovered Tanjiro Joins the Hashira Training!!
+59	4	4	1372512950	To Bring a Smile to One's Face
+60	4	5	1372512950	I Even Ate Demons
+61	4	6	1372512950	The Strongest of the Demon Slayer Corps
+62	4	7	1372512950	Stone Hashira Gyomei Himejima
+63	4	8	1372512950	The Hashira Unite

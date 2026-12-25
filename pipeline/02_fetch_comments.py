@@ -30,7 +30,7 @@ FIELDS = ("id", "link_id", "parent_id", "author", "body", "score", "created_utc"
 
 
 def seed(source):
-    """Copy the v4 crawl (data/reddit, data/friends) into cache/raw/reddit without changing a byte."""
+    """Copy the v4 crawl (data/reddit, data/friends at tag v4-final) into cache/raw/reddit without changing a byte."""
     source = Path(source).resolve()
     copies = [(source / "reddit" / "threads_discovered.json", REDDIT / "search_pullpush_v4.json")]
     copies += [(p, REDDIT / "comments" / p.name) for p in sorted((source / "reddit" / "comments").glob("*.jsonl"))]

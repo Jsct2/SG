@@ -1,1 +1,0 @@
-It seems like it, but I want an explicit example instead of implicit.

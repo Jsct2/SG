@@ -1,0 +1,160 @@
+episode	season	episode_in_season	revision_id	title
+1	1	1	1391370596	Izuku Midoriya: Origin
+2	1	2	1391370596	What It Takes to Be a Hero
+3	1	3	1391370596	Roaring Muscles
+4	1	4	1391370596	Start Line
+5	1	5	1391370596	What I Can Do For Now
+6	1	6	1391370596	Rage, You Damn Nerd
+7	1	7	1391370596	Deku vs. Kacchan
+8	1	8	1391370596	Bakugo's Start Line
+9	1	9	1391370596	Yeah, Just Do Your Best, Ida!
+10	1	10	1391370596	Encounter with the Unknown
+11	1	11	1391370596	Game Over
+12	1	12	1391370596	All Might
+13	1	13	1391370596	In Each of Our Hearts
+14	2	1	1356127086	That's the Idea, Ochaco
+15	2	2	1356127086	Roaring Sports Festival
+16	2	3	1356127086	In Their Own Quirky Ways
+17	2	4	1356127086	Strategy, Strategy, Strategy
+18	2	5	1356127086	Cavalry Battle Finale
+19	2	6	1356127086	The Boy Born with Everything
+20	2	7	1356127086	Victory or Defeat
+21	2	8	1356127086	Battle on, Challengers!
+22	2	9	1356127086	Bakugo vs. Uraraka
+23	2	10	1356127086	Shoto Todoroki: Origin
+24	2	11	1356127086	Fight on, Ida
+25	2	12	1356127086	Todoroki vs. Bakugo
+26	2	13	1356127086	Time to Pick Some Names
+27	2	14	1356127086	Bizarre! Gran Torino Appears
+28	2	15	1356127086	Midoriya and Shigaraki
+29	2	16	1356127086	Hero Killer: Stain vs U.A. Students
+30	2	17	1356127086	Climax
+31	2	18	1356127086	The Aftermath of Hero Killer: Stain
+32	2	19	1356127086	Everyone's Internships
+33	2	20	1356127086	Listen Up!! A Tale from the Past
+34	2	21	1356127086	Gear up for Final Exams
+35	2	22	1356127086	Yaoyorozu: Rising
+36	2	23	1356127086	Stripping the Varnish
+37	2	24	1356127086	Katsuki Bakugo: Origin
+38	2	25	1356127086	Encounter
+39	3	1	1377659755	Game Start
+40	3	2	1377659755	Wild, Wild Pussycats
+41	3	3	1377659755	Kota
+42	3	4	1377659755	My Hero
+43	3	5	1377659755	Drive It Home, Iron Fist!!!
+44	3	6	1377659755	Roaring Upheaval
+45	3	7	1377659755	What a Twist!
+46	3	8	1377659755	From Iida to Midoriya
+47	3	9	1377659755	All For One
+48	3	10	1377659755	Symbol of Peace
+49	3	11	1377659755	One For All
+50	3	12	1377659755	End of the Beginning, Beginning of the End
+51	3	13	1377659755	Moving into Dorms
+52	3	14	1377659755	Create Those Ultimate Moves
+53	3	15	1377659755	The Test
+54	3	16	1377659755	Shiketsu High Lurking
+55	3	17	1377659755	Class 1-A
+56	3	18	1377659755	Rush!
+57	3	19	1377659755	Rescue Exercises
+58	3	20	1377659755	Special Episode: Save the World with Love!
+59	3	21	1377659755	What's the Big Idea?
+60	3	22	1377659755	A Talk about Your Quirk
+61	3	23	1377659755	Deku vs. Kacchan, Part 2
+62	3	24	1377659755	A Season for Encounters
+63	3	25	1377659755	Unrivaled
+64	4	1	1373264285	The Scoop on U.A. Class 1-A
+65	4	2	1373264285	Overhaul
+66	4	3	1373264285	Boy Meets…
+67	4	4	1373264285	Fighting Fate
+68	4	5	1373264285	Let's Go, Gutsy Red Riot
+69	4	6	1373264285	An Unpleasant Talk
+70	4	7	1373264285	Go!!
+71	4	8	1373264285	Suneater of the Big Three
+72	4	9	1373264285	Red Riot
+73	4	10	1373264285	Temp Squad
+74	4	11	1373264285	Lemillion
+75	4	12	1373264285	Unforeseen Hope
+76	4	13	1373264285	Infinite 100%
+77	4	14	1373264285	Bright Future
+78	4	15	1373264285	Smoldering Flames
+79	4	16	1373264285	Win Those Kids' Hearts
+80	4	17	1373264285	Relief for License Trainees
+81	4	18	1373264285	School Festival
+82	4	19	1373264285	Prepping for the School Festival Is the Funnest Part
+83	4	20	1373264285	Gold Tips Imperial
+84	4	21	1373264285	Deku vs. Gentle Criminal
+85	4	22	1373264285	School Festival Start!!
+86	4	23	1373264285	Let It Flow! School Festival!
+87	4	24	1373264285	Japanese Hero Billboard Chart
+88	4	25	1373264285	His Start
+89	5	1	1379267909	All Hands on Deck! Class 1-A
+90	5	2	1379267909	Vestiges
+91	5	3	1379267909	Clash! Class A vs. Class B!
+92	5	4	1379267909	Make It Happen, Shinso!
+93	5	5	1379267909	Operation New Improv Moves
+94	5	6	1379267909	Foresight
+95	5	7	1379267909	Match 3
+96	5	8	1379267909	Match 3 Conclusion
+97	5	9	1379267909	Early Bird!
+98	5	10	1379267909	That Which Is Inherited
+99	5	11	1379267909	Our Brawl
+100	5	12	1379267909	The New Power and All For One
+101	5	13	1379267909	Have a Merry Christmas!
+102	5	14	1379267909	Off to Endeavor's Agency!
+103	5	15	1379267909	One Thing at a Time
+104	5	16	1379267909	Long Time No See, Selkie
+105	5	17	1379267909	The Hellish Todoroki Family
+106	5	18	1379267909	The Unforgiven
+107	5	19	1379267909	More of a Hero Than Anyone
+108	5	20	1379267909	My Villain Academia
+109	5	21	1379267909	Revival Party
+110	5	22	1379267909	Sad Man's Parade
+111	5	23	1379267909	Tenko Shimura: Origin
+112	5	24	1379267909	Tomura Shigaraki: Origin
+113	5	25	1379267909	The High, Deep Blue Sky
+114	6	1	1389246962	A Quiet Beginning
+115	6	2	1389246962	Mirko, the No. 5 Hero
+116	6	3	1389246962	One's Justice
+117	6	4	1389246962	Inheritance
+118	6	5	1389246962	The Thrill of Destruction
+119	6	6	1389246962	Encounter, Part 2
+120	6	7	1389246962	Disaster Walker
+121	6	8	1389246962	League of Villains vs. U.A. Students
+122	6	9	1389246962	Katsuki Bakugo: Rising
+123	6	10	1389246962	The Ones Within Us
+124	6	11	1389246962	Dabi's Dance
+125	6	12	1389246962	Threads of Hope
+126	6	13	1389246962	Final Performance
+127	6	14	1389246962	Hellish Hell
+128	6	15	1389246962	Tartarus
+129	6	16	1389246962	The Hellish Todoroki Family, Part 2
+130	6	17	1389246962	The Wrong Way to Put Out a Fire
+131	6	18	1389246962	Izuku Midoriya and Tomura Shigaraki
+132	6	19	1389246962	Full Power!!
+133	6	20	1389246962	Hired Gun
+134	6	21	1389246962	The Lovely Lady Nagant
+135	6	22	1389246962	Friend
+136	6	23	1389246962	Deku vs. Class A
+137	6	24	1389246962	A Young Woman's Declaration
+138	6	25	1389246962	No Man Is an Island
+139	7	1	1375804144	In the Nick of Time! A Big-Time Maverick from the West!
+140	7	2	1375804144	Specter
+141	7	3	1375804144	Villain
+142	7	4	1375804144	The Story of How We All Became Heroes
+143	7	5	1375804144	Let You Down
+144	7	6	1375804144	Division
+145	7	7	1375804144	Inflation
+146	7	8	1375804144	Two Flashfires
+147	7	9	1375804144	Extras
+148	7	10	1375804144	Wounded Hero, Burning Bright and True!!
+149	7	11	1375804144	Light Fades to Rain
+150	7	12	1375804144	Those Who Defend, Those Who Violate
+151	7	13	1375804144	A Chain of Events, Across the Ages
+152	7	14	1375804144	Together with Shoji
+153	7	15	1375804144	Butterfly Effect
+154	7	16	1375804144	The Chain Thus Far
+155	7	17	1375804144	Hopes
+156	7	18	1375804144	It's a Small World
+157	7	19	1375804144	I Am Here
+158	7	20	1375804144	A Girl's Ego
+159	7	21	1375804144	Battle Without a Quirk

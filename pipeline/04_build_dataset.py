@@ -1,25 +1,31 @@
-"""Step 4: write the training data in the PA-2/PA-3 layout, and the extension catalog. Reads cache/clean only.
+"""Step 4: write data/shows/<show>/ in the PA-2/PA-3 layout, and the extension catalog. Reads cache/clean only.
 
     python pipeline/04_build_dataset.py
 
-data/
-  documents/1.txt … N.txt      one Reddit passage per file (the training documents)
-  documents.txt                doc_id, show, episode, source comment, one line per document
-  training.txt                 class ID followed by its document IDs (1 = spoiler-tagged, 0 = safe), as in PA-3
-  dictionary.txt               t_index, term, df: unigrams and bigrams from the model's tokenizer in 5+ documents
-  summaries/<show>/<n>.txt     Wikipedia summary of episode n (what the timeline features compare against)
-  summaries.txt                show, episode, season, episode in season, revision, title
-  test/1.txt … 312.txt         Friends comments, unchanged (test only)
-  test.txt                     class name followed by its test document IDs (safe, explicit, implicit, unclear)
-extension/episode_catalog.json the catalog the extension reads (Wikipedia text only)
+data/shows/<show>/
+  summaries/<n>.txt          Wikipedia summary of episode n (every show)
+  summaries.txt              episode  season  episode_in_season  revision_id  title
+  training shows:
+    training_dataset/<k>.txt one Reddit passage per file, numbered 1..N within the show
+    training.txt             "1 <doc ids>" (spoiler-tagged) and "0 <doc ids>" (safe), as in PA-3
+    training_index.txt       doc_id  episode  source_comment   (episode = thread episode, stands in for τ)
+    dictionary.txt           t_index  term  df   every unigram and bigram of this show's training documents
+  friends (test only):
+    testing_dataset/<k>.txt  the 312 labelled comments, byte for byte
+    testing.txt              "safe …", "explicit …", "implicit …", "unclear …" with doc ids
+    testing_index.txt        doc_id  thread  comment_id
+extension/episode_catalog.json  the catalog the extension reads (Wikipedia text only)
 
-Labels follow v4 (research/real/build_dataset.py), distant supervision from the commenters:
+Documents of different shows never overlap, so adding the df columns of several shows' dictionaries gives
+the exact df over those shows: a leave-one-show-out fold keeps the terms with df >= 5 over its training shows.
+Friends has no dictionary: it must not shape the vocabulary.
+
+Labels follow v4 (research/real/build_dataset.py at tag v4-final), distant supervision from the commenters:
   * 1: text hidden with >!...!< or [label](/s "text"), 5-60 words after cleaning;
-  * 0: an untagged comment, 5-60 words, from the "eval" half of v4's fixed hash split (the other half was
-    reserved for fan text, which v4 never used). Safe passages are length-matched to spoilers in 5-word
-    bins, 3 per spoiler, seed 41.
-Then, as in v4 (research/transfer/features.cjs), every copy of a repeated passage is removed, and so are
-passages from a show's last included episode (no later plot to spoil).
+  * 0: an untagged comment, 5-60 words, from the "eval" half of v4's fixed hash split. Safe passages are
+    length-matched to spoilers in 5-word bins, 3 per spoiler, seed 41.
+Then, as in v4, every copy of a repeated passage is removed, and so are passages from a show's last
+included episode (no later plot to spoil).
 """
 import csv
 import hashlib
@@ -30,13 +36,13 @@ import subprocess
 import sys
 from collections import Counter, defaultdict
 
-from common import CATALOG, CLEAN, DATA, ROOT, config, nicknames, read_jsonl, write_json, write_jsonl
+from common import CATALOG, CLEAN, DATA, ROOT, config, nicknames, read_jsonl, write_json
 from reddit_rules import clean, duplicate_key, half, spoiler_spans, words
 
 SEED = 41
 MIN_WORDS, MAX_WORDS = 5, 60
 SAFE_PER_SPOILER = 3
-MIN_DF = 5  # same as the model's vocabulary (research/transfer/experiment.py, min_df=5)
+SHOWS = DATA / "shows"
 
 
 def label_comments(cfg, comments, stats):
@@ -94,26 +100,28 @@ def filter_units(units, last, stats):
 
 
 def dictionary(texts):
-    """[(term, df)] for unigrams and bigrams in MIN_DF+ documents, tokenized by SpoilerCore.lexicalTokens."""
+    """[(term, df)] for every unigram and bigram, tokenized by the model's SpoilerCore.lexicalTokens."""
     run = subprocess.run(["node", str(ROOT / "pipeline" / "tokenize.cjs")], check=True, capture_output=True,
                          text=True, input="".join(json.dumps(t, ensure_ascii=False) + "\n" for t in texts))
     df = Counter()
     for line in run.stdout.splitlines():
         tokens = json.loads(line)
         df.update(set(tokens) | {f"{a} {b}" for a, b in zip(tokens, tokens[1:])})
-    return sorted((t, n) for t, n in df.items() if n >= MIN_DF)
+    return sorted(df.items())
 
 
-def write_lines(path, header, rows):
+def write_table(path, header, rows):
     path.write_text("\t".join(header) + "\n" + "".join("\t".join(map(str, r)) + "\n" for r in rows), encoding="utf-8")
 
 
+def write_classes(path, names, members):
+    path.write_text("".join(f"{n} " + " ".join(map(str, members[n])) + "\n" for n in names), encoding="utf-8")
+
+
 def write_documents(folder, texts):
-    if folder.exists():
-        shutil.rmtree(folder)  # generated output only: rebuilt from cache/clean every run
     folder.mkdir(parents=True)
     for i, text in enumerate(texts, 1):
-        (folder / f"{i}.txt").write_text(text + "\n", encoding="utf-8")
+        (folder / f"{i}.txt").write_text(text, encoding="utf-8")
 
 
 def friends_test(cfg):
@@ -125,71 +133,71 @@ def friends_test(cfg):
             text = comments.get((row["thread"], row["id"]))
             if text is None or hashlib.sha256(text.encode()).hexdigest() != row["sha256"]:
                 sys.exit(f"Friends test comment {row['id']} is missing or changed")
-            rows.append((row["label"], text))
+            rows.append({**row, "text": text})
     return rows
 
 
 def catalog(cfg, episodes):
     names = nicknames()
-    by_show = defaultdict(list)
-    for e in episodes:
-        by_show[e["show"]].append(e)
     shows = {}
     for show, entry in cfg["shows"].items():
-        if show in by_show:
+        if episodes[show]:
             shows[show] = {"title": entry["title"], "aliases": entry["aliases"], "seasons": entry["seasons"],
                            "nicknames": names.get(show, {}),
                            "episodes": [{"number": e["overall_episode"], "title": e["title"],
-                                         "texts": {"wikipedia": e["summary"]}} for e in by_show[show]]}
+                                         "texts": {"wikipedia": e["summary"]}} for e in episodes[show]]}
     return {"version": 2, "sources": {"wikipedia": "English Wikipedia episode tables at pinned revisions, "
-                                                    "CC BY-SA 4.0; see data/summaries.txt and data/MANIFEST.json"},
+                                                    "CC BY-SA 4.0; see data/shows/<show>/summaries.txt"},
             "shows": shows}
 
 
 def main():
     cfg = config()
-    episodes = sorted(read_jsonl(CLEAN / "episodes.jsonl"), key=lambda e: (list(cfg["shows"]).index(e["show"]),
-                                                                           e["overall_episode"]))
-    last = {}
-    for e in episodes:
-        last[e["show"]] = max(last.get(e["show"], 0), e["overall_episode"])
+    episodes = defaultdict(list)
+    for e in read_jsonl(CLEAN / "episodes.jsonl"):
+        episodes[e["show"]].append(e)
+    for eps in episodes.values():
+        eps.sort(key=lambda e: e["overall_episode"])
+    last = {show: eps[-1]["overall_episode"] for show, eps in episodes.items()}
     stats = defaultdict(Counter)
     docs = filter_units(label_comments(cfg, read_jsonl(CLEAN / "comments.jsonl"), stats), last, stats)
 
-    DATA.mkdir(exist_ok=True)
-    write_documents(DATA / "documents", [d["text"] for d in docs])
-    write_lines(DATA / "documents.txt", ["doc_id", "show", "episode", "source_comment"],
-                [(i, d["show"], d["episode"], d["source"]) for i, d in enumerate(docs, 1)])
-    classes = defaultdict(list)
-    for i, d in enumerate(docs, 1):
-        classes[d["label"]].append(i)
-    (DATA / "training.txt").write_text("".join(f"{c} " + " ".join(map(str, classes[c])) + "\n" for c in (1, 0)),
-                                       encoding="utf-8")
-    write_lines(DATA / "dictionary.txt", ["t_index", "term", "df"],
-                [(i, t, n) for i, (t, n) in enumerate(dictionary([d["text"] for d in docs]), 1)])
-
-    if (DATA / "summaries").exists():
-        shutil.rmtree(DATA / "summaries")
-    for e in episodes:
-        path = DATA / "summaries" / e["show"] / f"{e['overall_episode']}.txt"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(e["summary"] + "\n", encoding="utf-8")
-    write_lines(DATA / "summaries.txt", ["show", "episode", "season", "episode_in_season", "revision_id", "title"],
-                [(e["show"], e["overall_episode"], e["season"], e["episode"], e["revision_id"], e["title"])
-                 for e in episodes])
-
-    test = friends_test(cfg)
-    write_documents(DATA / "test", [text for _, text in test])
-    kinds = defaultdict(list)
-    for i, (kind, _) in enumerate(test, 1):
-        kinds[kind].append(i)
-    (DATA / "test.txt").write_text("".join(f"{k} " + " ".join(map(str, kinds[k])) + "\n"
-                                           for k in ("safe", "explicit", "implicit", "unclear")), encoding="utf-8")
+    if SHOWS.exists():
+        shutil.rmtree(SHOWS)  # generated output only: rebuilt from cache/clean every run
+    test = []
+    for show, entry in cfg["shows"].items():
+        folder = SHOWS / show
+        write_documents(folder / "summaries", [])
+        for e in episodes[show]:
+            (folder / "summaries" / f"{e['overall_episode']}.txt").write_text(e["summary"], encoding="utf-8")
+        write_table(folder / "summaries.txt", ["episode", "season", "episode_in_season", "revision_id", "title"],
+                    [(e["overall_episode"], e["season"], e["episode"], e["revision_id"], e["title"])
+                     for e in episodes[show]])
+        if entry["role"] == "train":
+            mine = [d for d in docs if d["show"] == show]
+            write_documents(folder / "training_dataset", [d["text"] for d in mine])
+            classes = defaultdict(list)
+            for i, d in enumerate(mine, 1):
+                classes[d["label"]].append(i)
+            write_classes(folder / "training.txt", (1, 0), classes)
+            write_table(folder / "training_index.txt", ["doc_id", "episode", "source_comment"],
+                        [(i, d["episode"], d["source"]) for i, d in enumerate(mine, 1)])
+            write_table(folder / "dictionary.txt", ["t_index", "term", "df"],
+                        [(i, t, n) for i, (t, n) in enumerate(dictionary([d["text"] for d in mine]), 1)])
+        elif entry["role"] == "test":
+            test = friends_test(cfg)
+            write_documents(folder / "testing_dataset", [r["text"] for r in test])
+            kinds = defaultdict(list)
+            for i, r in enumerate(test, 1):
+                kinds[r["label"]].append(i)
+            write_classes(folder / "testing.txt", ("safe", "explicit", "implicit", "unclear"), kinds)
+            write_table(folder / "testing_index.txt", ["doc_id", "thread", "comment_id"],
+                        [(i, r["thread"], r["id"]) for i, r in enumerate(test, 1)])
 
     write_json(CLEAN / "stats.json", {s: dict(c) for s, c in stats.items()})
     write_json(CATALOG, catalog(cfg, episodes), indent=None)
-    print(f"data/: {len(docs)} documents ({len(classes[1])} tagged) from {len({d['show'] for d in docs})} shows, "
-          f"{len(episodes)} summaries, {len(test)} test documents")
+    print(f"data/shows: {len(docs)} training documents ({sum(d['label'] for d in docs)} tagged), "
+          f"{sum(map(len, episodes.values()))} summaries, {len(test)} test documents")
 
 
 if __name__ == "__main__":

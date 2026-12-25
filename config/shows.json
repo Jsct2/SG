@@ -1,5 +1,5 @@
 {
- "_note": "Focus shows only. Wikipedia pages are fetched by revision ID. role: train (Reddit threads, leave-one-show-out folds), test (Friends: never used for training, vocabulary, thresholds or design).",
+ "_note": "Wikipedia pages are fetched by revision ID. role: train (Reddit training documents, leave-one-show-out folds), catalog (episode summaries for the extension only, e.g. the live Reddit demo), test (Friends: never used for training, vocabulary, thresholds or design).",
  "summary_min_words": 30,
  "shows": {
   "attack_on_titan": {
@@ -147,6 +147,43 @@
     "min_comments": 30
    }
   },
+  "breaking_bad": {
+   "title": "Breaking Bad",
+   "role": "catalog",
+   "aliases": [
+    "breaking bad",
+    "breakingbad"
+   ],
+   "seasons": [
+    7,
+    13,
+    13,
+    13,
+    16
+   ],
+   "wikipedia": [
+    {
+     "title": "Breaking Bad season 1",
+     "revision": 1384375453
+    },
+    {
+     "title": "Breaking Bad season 2",
+     "revision": 1386796319
+    },
+    {
+     "title": "Breaking Bad season 3",
+     "revision": 1384375958
+    },
+    {
+     "title": "Breaking Bad season 4",
+     "revision": 1384375858
+    },
+    {
+     "title": "Breaking Bad season 5",
+     "revision": 1384376106
+    }
+   ]
+  },
   "friends": {
    "title": "Friends",
    "role": "test",
@@ -230,7 +267,7 @@
     "1l8l3sp",
     "o5ibyt"
    ],
-   "test_labels": "research/transfer/friends.csv",
+   "test_labels": "sources/friends_labels.csv",
    "test_progress": 24
   }
  }
