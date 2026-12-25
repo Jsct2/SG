@@ -1,0 +1,620 @@
+{
+ "_note": "One entry per show. Wikipedia pages are fetched by revision ID. role: train (Reddit threads), catalog (extension only), test (Friends: never used for training, vocabulary, thresholds or design).",
+ "summary_min_words": 30,
+ "shows": {
+  "attack_on_titan": {
+   "title": "Attack on Titan",
+   "role": "train",
+   "aliases": [
+    "aot",
+    "attack on titan",
+    "attackontitan",
+    "shingeki no kyojin"
+   ],
+   "seasons": [
+    25,
+    12,
+    22,
+    35
+   ],
+   "wikipedia": [
+    {
+     "title": "Attack on Titan season 1",
+     "revision": 1386566055
+    },
+    {
+     "title": "Attack on Titan season 2",
+     "revision": 1386566070
+    },
+    {
+     "title": "Attack on Titan season 3",
+     "revision": 1386566086
+    },
+    {
+     "title": "Attack on Titan season 4",
+     "revision": 1390534102
+    }
+   ],
+   "reddit": {
+    "subreddit": "anime",
+    "title_search": "Shingeki",
+    "author": "AutoLovepon",
+    "after": "2017-03-25",
+    "before": "2023-12-01",
+    "title_rule": "attack_on_titan",
+    "min_comments": 30
+   }
+  },
+  "demon_slayer_kimetsu_no_yaiba": {
+   "title": "Demon Slayer: Kimetsu no Yaiba",
+   "role": "train",
+   "aliases": [
+    "demon slayer",
+    "demon slayer kimetsu no yaiba",
+    "demonslayerkimetsunoyaiba",
+    "kimetsu no yaiba"
+   ],
+   "seasons": [
+    26,
+    18,
+    11,
+    8
+   ],
+   "wikipedia": [
+    {
+     "title": "Demon Slayer: Kimetsu no Yaiba season 1",
+     "revision": 1391048677
+    },
+    {
+     "title": "Demon Slayer: Kimetsu no Yaiba season 2",
+     "revision": 1389063226
+    },
+    {
+     "title": "Demon Slayer: Kimetsu no Yaiba season 3",
+     "revision": 1391185171
+    },
+    {
+     "title": "Demon Slayer: Kimetsu no Yaiba season 4",
+     "revision": 1372512950
+    }
+   ],
+   "reddit": {
+    "subreddit": "anime",
+    "title_search": "Kimetsu",
+    "author": "AutoLovepon",
+    "after": "2019-04-01",
+    "before": "2022-03-01",
+    "title_rule": "demon_slayer_kimetsu_no_yaiba",
+    "min_comments": 30
+   }
+  },
+  "spy_x_family": {
+   "title": "Spy x Family",
+   "role": "train",
+   "aliases": [
+    "spy family",
+    "spy x family",
+    "spyxfamily"
+   ],
+   "seasons": [
+    25,
+    12
+   ],
+   "wikipedia": [
+    {
+     "title": "Spy × Family season 1",
+     "revision": 1391352822
+    },
+    {
+     "title": "Spy × Family season 2",
+     "revision": 1373094164
+    }
+   ],
+   "reddit": {
+    "subreddit": "anime",
+    "title_search": "Family",
+    "author": "AutoLovepon",
+    "after": "2022-04-01",
+    "before": "2023-12-31",
+    "title_rule": "spy_x_family",
+    "min_comments": 30
+   }
+  },
+  "kaguya_sama_love_is_war": {
+   "title": "Kaguya-sama: Love Is War",
+   "role": "train",
+   "aliases": [
+    "kaguya sama",
+    "kaguya sama love is war",
+    "kaguya-sama",
+    "kaguyasamaloveiswar"
+   ],
+   "seasons": [
+    12,
+    12,
+    13
+   ],
+   "wikipedia": [
+    {
+     "title": "Kaguya-sama: Love Is War season 1",
+     "revision": 1373126096
+    },
+    {
+     "title": "Kaguya-sama: Love Is War?",
+     "revision": 1374276631
+    },
+    {
+     "title": "Kaguya-sama: Love Is War – Ultra Romantic",
+     "revision": 1379120423
+    }
+   ],
+   "reddit": {
+    "subreddit": "anime",
+    "title_search": "Kaguya",
+    "author": "AutoLovepon",
+    "after": "2019-01-05",
+    "before": "2022-07-01",
+    "title_rule": "kaguya_sama_love_is_war",
+    "min_comments": 30
+   }
+  },
+  "mob_psycho_100": {
+   "title": "Mob Psycho 100",
+   "role": "train",
+   "aliases": [
+    "mob psycho",
+    "mob psycho 100",
+    "mobpsycho100"
+   ],
+   "seasons": [
+    12,
+    13,
+    12
+   ],
+   "wikipedia": [
+    {
+     "title": "List of Mob Psycho 100 episodes",
+     "revision": 1389287512
+    }
+   ],
+   "reddit": {
+    "subreddit": "anime",
+    "title_search": "Psycho",
+    "author": "AutoLovepon",
+    "after": "2016-07-01",
+    "before": "2022-12-31",
+    "title_rule": "mob_psycho_100",
+    "min_comments": 30
+   }
+  },
+  "dr_stone": {
+   "title": "Dr. Stone",
+   "role": "train",
+   "aliases": [
+    "dr stone",
+    "drstone"
+   ],
+   "seasons": [
+    24,
+    11,
+    22
+   ],
+   "wikipedia": [
+    {
+     "title": "Dr. Stone season 1",
+     "revision": 1379114555
+    },
+    {
+     "title": "Dr. Stone season 2",
+     "revision": 1371993753
+    },
+    {
+     "title": "Dr. Stone season 3",
+     "revision": 1379114574
+    }
+   ],
+   "reddit": {
+    "subreddit": "anime",
+    "title_search": "Stone",
+    "author": "AutoLovepon",
+    "after": "2019-07-01",
+    "before": "2023-12-31",
+    "title_rule": "dr_stone",
+    "min_comments": 30
+   }
+  },
+  "my_hero_academia": {
+   "title": "My Hero Academia",
+   "role": "train",
+   "aliases": [
+    "bnha",
+    "boku no hero academia",
+    "mha",
+    "my hero academia",
+    "myheroacademia"
+   ],
+   "seasons": [
+    13,
+    25,
+    25,
+    25,
+    25,
+    25,
+    21
+   ],
+   "wikipedia": [
+    {
+     "title": "My Hero Academia season 1",
+     "revision": 1391370596
+    },
+    {
+     "title": "My Hero Academia season 2",
+     "revision": 1356127086
+    },
+    {
+     "title": "My Hero Academia season 3",
+     "revision": 1377659755
+    },
+    {
+     "title": "My Hero Academia season 4",
+     "revision": 1373264285
+    },
+    {
+     "title": "My Hero Academia season 5",
+     "revision": 1379267909
+    },
+    {
+     "title": "My Hero Academia season 6",
+     "revision": 1389246962
+    },
+    {
+     "title": "My Hero Academia season 7",
+     "revision": 1375804144
+    }
+   ],
+   "reddit": {
+    "subreddit": "anime",
+    "title_search": "Academia",
+    "author": "AutoLovepon",
+    "after": "2017-03-25",
+    "before": "2024-10-31",
+    "title_rule": "my_hero_academia",
+    "min_comments": 30
+   }
+  },
+  "better_call_saul": {
+   "title": "Better Call Saul",
+   "role": "train",
+   "aliases": [
+    "bcs",
+    "better call saul",
+    "bettercallsaul"
+   ],
+   "seasons": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    13
+   ],
+   "wikipedia": [
+    {
+     "title": "Better Call Saul season 1",
+     "revision": 1388584361
+    },
+    {
+     "title": "Better Call Saul season 2",
+     "revision": 1384372839
+    },
+    {
+     "title": "Better Call Saul season 3",
+     "revision": 1388998744
+    },
+    {
+     "title": "Better Call Saul season 4",
+     "revision": 1384373205
+    },
+    {
+     "title": "Better Call Saul season 5",
+     "revision": 1384373308
+    },
+    {
+     "title": "Better Call Saul season 6",
+     "revision": 1384374826
+    }
+   ],
+   "reddit": {
+    "subreddit": "betterCallSaul",
+    "title_search": "Discussion",
+    "author": null,
+    "after": "2015-02-01",
+    "before": "2022-08-31",
+    "title_rule": "better_call_saul",
+    "min_comments": 30
+   }
+  },
+  "stranger_things": {
+   "title": "Stranger Things",
+   "role": "train",
+   "aliases": [
+    "stranger things",
+    "strangerthings"
+   ],
+   "seasons": [
+    8,
+    9,
+    8,
+    9,
+    8
+   ],
+   "wikipedia": [
+    {
+     "title": "Stranger Things season 1",
+     "revision": 1391309018
+    },
+    {
+     "title": "Stranger Things season 2",
+     "revision": 1390302423
+    },
+    {
+     "title": "Stranger Things season 3",
+     "revision": 1387778938
+    },
+    {
+     "title": "Stranger Things season 4",
+     "revision": 1382900605
+    },
+    {
+     "title": "Stranger Things season 5",
+     "revision": 1389135556
+    }
+   ],
+   "reddit": {
+    "subreddit": "StrangerThings",
+    "title_search": "Discussion",
+    "author": null,
+    "after": "2016-07-01",
+    "before": "2022-08-01",
+    "title_rule": "stranger_things",
+    "min_comments": 30
+   }
+  },
+  "arcane": {
+   "title": "Arcane",
+   "role": "train",
+   "aliases": [
+    "arcane"
+   ],
+   "seasons": [
+    9,
+    9
+   ],
+   "wikipedia": [
+    {
+     "title": "Arcane (TV series)",
+     "revision": 1392953437
+    }
+   ],
+   "reddit": {
+    "subreddit": "arcane",
+    "title_search": "Discussion",
+    "author": null,
+    "after": "2021-11-01",
+    "before": "2021-12-31",
+    "title_rule": "arcane",
+    "min_comments": 30
+   }
+  },
+  "breaking_bad": {
+   "title": "Breaking Bad",
+   "role": "catalog",
+   "aliases": [
+    "breaking bad",
+    "breakingbad"
+   ],
+   "seasons": [
+    7,
+    13,
+    13,
+    13,
+    16
+   ],
+   "wikipedia": [
+    {
+     "title": "Breaking Bad season 1",
+     "revision": 1384375453
+    },
+    {
+     "title": "Breaking Bad season 2",
+     "revision": 1386796319
+    },
+    {
+     "title": "Breaking Bad season 3",
+     "revision": 1384375958
+    },
+    {
+     "title": "Breaking Bad season 4",
+     "revision": 1384375858
+    },
+    {
+     "title": "Breaking Bad season 5",
+     "revision": 1384376106
+    }
+   ]
+  },
+  "game_of_thrones": {
+   "title": "Game of Thrones",
+   "role": "catalog",
+   "aliases": [
+    "asoiaf",
+    "game of thrones",
+    "gameofthrones",
+    "got"
+   ],
+   "seasons": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    7,
+    6
+   ],
+   "wikipedia": [
+    {
+     "title": "Game of Thrones season 1",
+     "revision": 1388469121
+    },
+    {
+     "title": "Game of Thrones season 2",
+     "revision": 1390342226
+    },
+    {
+     "title": "Game of Thrones season 3",
+     "revision": 1388423807
+    },
+    {
+     "title": "Game of Thrones season 4",
+     "revision": 1388920716
+    },
+    {
+     "title": "Game of Thrones season 5",
+     "revision": 1390252949
+    },
+    {
+     "title": "Game of Thrones season 6",
+     "revision": 1387982304
+    },
+    {
+     "title": "Game of Thrones season 7",
+     "revision": 1379489855
+    },
+    {
+     "title": "Game of Thrones season 8",
+     "revision": 1388599099
+    }
+   ]
+  },
+  "legend_of_korra": {
+   "title": "The Legend of Korra",
+   "role": "catalog",
+   "aliases": [
+    "korra",
+    "legend of korra",
+    "legendofkorra"
+   ],
+   "seasons": [
+    12,
+    14,
+    13,
+    13
+   ],
+   "wikipedia": [
+    {
+     "title": "The Legend of Korra season 1",
+     "revision": 1384379956
+    },
+    {
+     "title": "The Legend of Korra season 2",
+     "revision": 1385469208
+    },
+    {
+     "title": "The Legend of Korra season 3",
+     "revision": 1377981524
+    },
+    {
+     "title": "The Legend of Korra season 4",
+     "revision": 1393051639
+    }
+   ]
+  },
+  "friends": {
+   "title": "Friends",
+   "role": "test",
+   "aliases": [
+    "friends",
+    "friends tv show",
+    "howyoudoin",
+    "tt0108778",
+    "六人行",
+    "老友記"
+   ],
+   "seasons": [
+    24,
+    24,
+    25,
+    24,
+    24,
+    25,
+    24,
+    24,
+    24,
+    18
+   ],
+   "wikipedia": [
+    {
+     "title": "Friends season 1",
+     "revision": 1389147206
+    },
+    {
+     "title": "Friends season 2",
+     "revision": 1389040717
+    },
+    {
+     "title": "Friends season 3",
+     "revision": 1389040708
+    },
+    {
+     "title": "Friends season 4",
+     "revision": 1391600848
+    },
+    {
+     "title": "Friends season 5",
+     "revision": 1389040692
+    },
+    {
+     "title": "Friends season 6",
+     "revision": 1389324598
+    },
+    {
+     "title": "Friends season 7",
+     "revision": 1389328974
+    },
+    {
+     "title": "Friends season 8",
+     "revision": 1392256634
+    },
+    {
+     "title": "Friends season 9",
+     "revision": 1389040650
+    },
+    {
+     "title": "Friends season 10",
+     "revision": 1392260533
+    }
+   ],
+   "two_part_split": {
+    "17": "Part 2:",
+    "37": "Rachel and Monica compete",
+    "97": "Later, Ross and Monica",
+    "121": "In Vegas, Ross and Rachel",
+    "137": "Ross attempts to spice",
+    "146": "Richard, appearing",
+    "170": "Joey is relieved",
+    "194": "After a prolonged labor",
+    "218": "Monica and Mike play",
+    "236": "Ross and Phoebe race"
+   },
+   "test_threads": [
+    "1ec0mbi",
+    "14gpgny",
+    "1l8l3sp",
+    "o5ibyt"
+   ],
+   "test_labels": "research/transfer/friends.csv",
+   "test_progress": 24
+  }
+ }
+}

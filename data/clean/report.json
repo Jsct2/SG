@@ -1,0 +1,210 @@
+{
+ "included": {
+  "attack_on_titan": {
+   "role": "train",
+   "expected": 94,
+   "episodes": 94,
+   "complete": true
+  },
+  "demon_slayer_kimetsu_no_yaiba": {
+   "role": "train",
+   "expected": 63,
+   "episodes": 63,
+   "complete": true
+  },
+  "spy_x_family": {
+   "role": "train",
+   "expected": 37,
+   "episodes": 37,
+   "complete": true
+  },
+  "kaguya_sama_love_is_war": {
+   "role": "train",
+   "expected": 37,
+   "episodes": 37,
+   "complete": true
+  },
+  "mob_psycho_100": {
+   "role": "train",
+   "expected": 37,
+   "episodes": 37,
+   "complete": true
+  },
+  "dr_stone": {
+   "role": "train",
+   "expected": 57,
+   "episodes": 57,
+   "complete": true
+  },
+  "my_hero_academia": {
+   "role": "train",
+   "expected": 159,
+   "episodes": 159,
+   "complete": true
+  },
+  "better_call_saul": {
+   "role": "train",
+   "expected": 63,
+   "episodes": 63,
+   "complete": true
+  },
+  "stranger_things": {
+   "role": "train",
+   "expected": 42,
+   "episodes": 42,
+   "complete": true
+  },
+  "arcane": {
+   "role": "train",
+   "expected": 18,
+   "episodes": 18,
+   "complete": true
+  },
+  "breaking_bad": {
+   "role": "catalog",
+   "expected": 62,
+   "episodes": 62,
+   "complete": true
+  },
+  "game_of_thrones": {
+   "role": "catalog",
+   "expected": 73,
+   "episodes": 73,
+   "complete": true
+  },
+  "friends": {
+   "role": "test",
+   "expected": 236,
+   "episodes": 236,
+   "complete": true
+  }
+ },
+ "excluded": {
+  "legend_of_korra": {
+   "role": "catalog",
+   "reason": "episodes without a summary: [15, 19]",
+   "expected": 52,
+   "with_summary": 50
+  }
+ },
+ "ignored_rows": {
+  "attack_on_titan": [
+   "Attack on Titan season 1: 13.5 'Since That Day'",
+   "Attack on Titan season 4: SP–1 'The Final Chapters (Part 1)'",
+   "Attack on Titan season 4: SP–2 'The Final Chapters (Part 2)'"
+  ],
+  "kaguya_sama_love_is_war": [
+   "Kaguya-sama: Love Is War – Ultra Romantic: PV 'Yu Ishigami Wants to Talk'"
+  ],
+  "mob_psycho_100": [
+   "List of Mob Psycho 100 episodes: 1 'Mob Psycho 100: Reigen ~The Miraculous Unknown Psychic~'",
+   "List of Mob Psycho 100 episodes: 2 \"Mob Psycho 100: The Spirits and Such Consultation Office's First Company Outing ~A Healing Trip that Warms the Heart~\""
+  ],
+  "dr_stone": [
+   "Dr. Stone season 2: 24.5 'Eve of the Battle Special Feature'"
+  ],
+  "my_hero_academia": [
+   "My Hero Academia season 2: 13.5 'Hero Notebook'",
+   "My Hero Academia season 7: 138.5.1 'Izuku Midoriya: Resolve'",
+   "My Hero Academia season 7: 138.5.2 'Toshinori Yagi: Embers'",
+   "My Hero Academia season 7: 138.5.3 'Heroes: Convictions'",
+   "My Hero Academia season 7: 138.5.4 'Tomura Shigaraki: Destruction'"
+  ]
+ },
+ "threads": {
+  "attack_on_titan": {
+   "search": "PullPush (v4 crawl)",
+   "selected": 50,
+   "without_comments": []
+  },
+  "demon_slayer_kimetsu_no_yaiba": {
+   "search": "PullPush (v4 crawl)",
+   "selected": 44,
+   "without_comments": []
+  },
+  "spy_x_family": {
+   "search": "PullPush (v4 crawl)",
+   "selected": 27,
+   "without_comments": []
+  },
+  "kaguya_sama_love_is_war": {
+   "search": "PullPush (v4 crawl)",
+   "selected": 37,
+   "without_comments": [
+    "gtgnat E20",
+    "gxtrke E21",
+    "h8a94g E22",
+    "hcoq8u E23",
+    "hgwmgv E24",
+    "tz7iwh E25",
+    "u4c1c5 E26",
+    "u9iu5q E27",
+    "uepwxd E28",
+    "ujreau E29",
+    "uovqcm E30",
+    "uu1gc2 E31",
+    "uz23as E32",
+    "v43dax E33",
+    "v9brym E34",
+    "vek2cv E35",
+    "vjshho E36",
+    "vjsi7v E37"
+   ]
+  },
+  "mob_psycho_100": {
+   "search": "PullPush (v4 crawl)",
+   "selected": 25,
+   "without_comments": []
+  },
+  "dr_stone": {
+   "search": "PullPush (v4 crawl)",
+   "selected": 48,
+   "without_comments": [
+    "12dmarw E36",
+    "12kr6nq E37",
+    "12t0u50 E38",
+    "130ogcx E39",
+    "137ndyf E40",
+    "13epal8 E41",
+    "13l0xk8 E42",
+    "13rjhke E43",
+    "13xj9vn E44",
+    "144ax8z E45",
+    "14a3yp7 E46",
+    "17m4sqg E50",
+    "17rfitl E51"
+   ]
+  },
+  "my_hero_academia": {
+   "search": "PullPush (v4 crawl)",
+   "selected": 101,
+   "without_comments": []
+  },
+  "better_call_saul": {
+   "search": "PullPush (v4 crawl)",
+   "selected": 20,
+   "without_comments": [
+    "uc1oml E53",
+    "uwg8gn E57",
+    "vwzm6k E58",
+    "w2h24a E59",
+    "w876c4 E60",
+    "wdzk26 E61",
+    "wjrb0d E62",
+    "wpigm0 E63"
+   ]
+  },
+  "stranger_things": {
+   "search": "PullPush (v4 crawl)",
+   "selected": 34,
+   "without_comments": [
+    "vovjgp E34"
+   ]
+  },
+  "arcane": {
+   "search": "PullPush (v4 crawl)",
+   "selected": 9,
+   "without_comments": []
+  }
+ }
+}

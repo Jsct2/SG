@@ -1,0 +1,604 @@
+[
+ {
+  "file": "data/raw/wikipedia/attack_on_titan/1386566055.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Attack on Titan season 1",
+  "revision": 1386566055,
+  "fetched_at": "2026-12-25T06:37:26+00:00",
+  "sha256": "7e0ce3102f570c9e2e05db9d69c2c0b1c5a005fe7fb0845dbc94ff7388f44fa2"
+ },
+ {
+  "file": "data/raw/wikipedia/attack_on_titan/1386566070.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Attack on Titan season 2",
+  "revision": 1386566070,
+  "fetched_at": "2026-12-25T06:37:30+00:00",
+  "sha256": "0fff37c28963f998bf415fac6f1fe2306323dbf1a78bba7a6c615f0a3c955cc2"
+ },
+ {
+  "file": "data/raw/wikipedia/attack_on_titan/1386566086.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Attack on Titan season 3",
+  "revision": 1386566086,
+  "fetched_at": "2026-12-25T06:37:33+00:00",
+  "sha256": "d96edfb4745a7ef6592ca3f02969d12e755a77233868006bbde82fe14ad8190e"
+ },
+ {
+  "file": "data/raw/wikipedia/attack_on_titan/1390534102.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Attack on Titan season 4",
+  "revision": 1390534102,
+  "fetched_at": "2026-12-25T06:37:37+00:00",
+  "sha256": "75fcb31ee1d9a3192a4e29d1b87e5eaf0e3de324db362a03f55b958469a5a5ba"
+ },
+ {
+  "file": "data/raw/wikipedia/demon_slayer_kimetsu_no_yaiba/1391048677.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Demon Slayer: Kimetsu no Yaiba season 1",
+  "revision": 1391048677,
+  "fetched_at": "2026-12-25T06:37:41+00:00",
+  "sha256": "86d469e7e0852092d90d1d76bc1827c727dd7a862da7ad7dca52f22c07cfb057"
+ },
+ {
+  "file": "data/raw/wikipedia/demon_slayer_kimetsu_no_yaiba/1389063226.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Demon Slayer: Kimetsu no Yaiba season 2",
+  "revision": 1389063226,
+  "fetched_at": "2026-12-25T06:37:45+00:00",
+  "sha256": "127534773e5e060e9ca376e15a65ba86e39f37c76ce82c1962a0a1a3a86b8519"
+ },
+ {
+  "file": "data/raw/wikipedia/demon_slayer_kimetsu_no_yaiba/1391185171.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Demon Slayer: Kimetsu no Yaiba season 3",
+  "revision": 1391185171,
+  "fetched_at": "2026-12-25T06:37:48+00:00",
+  "sha256": "8d9f9ab8ac81ef8cd42333f47257948700af9b767da818b3fe14b756d2b0a083"
+ },
+ {
+  "file": "data/raw/wikipedia/demon_slayer_kimetsu_no_yaiba/1372512950.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Demon Slayer: Kimetsu no Yaiba season 4",
+  "revision": 1372512950,
+  "fetched_at": "2026-12-25T06:37:52+00:00",
+  "sha256": "5ca69b9d58474cf04e8516629e6ed5596fdea12959277e58d35e683dc781bb43"
+ },
+ {
+  "file": "data/raw/wikipedia/spy_x_family/1391352822.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Spy × Family season 1",
+  "revision": 1391352822,
+  "fetched_at": "2026-12-25T06:37:55+00:00",
+  "sha256": "a42f1182dd5543e40c957a4d3d7da17c307b9fa583340ca39be9b84b6c0c47a9"
+ },
+ {
+  "file": "data/raw/wikipedia/spy_x_family/1373094164.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Spy × Family season 2",
+  "revision": 1373094164,
+  "fetched_at": "2026-12-25T06:37:59+00:00",
+  "sha256": "5d62c14f228865e7bcb7b57a95c265c6b7cbbc37275db16ed375e9414933fb98"
+ },
+ {
+  "file": "data/raw/wikipedia/kaguya_sama_love_is_war/1373126096.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Kaguya-sama: Love Is War season 1",
+  "revision": 1373126096,
+  "fetched_at": "2026-12-25T06:38:02+00:00",
+  "sha256": "a16352b22a4f5a5760cb2a1cf801f81d89976bd0bd129eb9b1cdae389e60ea97"
+ },
+ {
+  "file": "data/raw/wikipedia/kaguya_sama_love_is_war/1374276631.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Kaguya-sama: Love Is War?",
+  "revision": 1374276631,
+  "fetched_at": "2026-12-25T06:38:05+00:00",
+  "sha256": "6466e25689fb3fd5eb384089ce8d5012bb1a9051f7203ead12b9f79e2f7b2308"
+ },
+ {
+  "file": "data/raw/wikipedia/kaguya_sama_love_is_war/1379120423.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Kaguya-sama: Love Is War – Ultra Romantic",
+  "revision": 1379120423,
+  "fetched_at": "2026-12-25T06:38:08+00:00",
+  "sha256": "96175a7b49adb648b5e6eafb298048152fa6bbecf96a728d34ba0d364f30843c"
+ },
+ {
+  "file": "data/raw/wikipedia/mob_psycho_100/1389287512.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "List of Mob Psycho 100 episodes",
+  "revision": 1389287512,
+  "fetched_at": "2026-12-25T06:38:11+00:00",
+  "sha256": "9c75d8985192a49ff6ec2213613f736d9f8e64bf0d174c7e09c0d4f599f27972"
+ },
+ {
+  "file": "data/raw/wikipedia/dr_stone/1379114555.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Dr. Stone season 1",
+  "revision": 1379114555,
+  "fetched_at": "2026-12-25T06:38:14+00:00",
+  "sha256": "062e2ea7e4dd262ef40d6529abb62c171e8fd4ef65537ce6a4af62ca4ba17785"
+ },
+ {
+  "file": "data/raw/wikipedia/dr_stone/1371993753.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Dr. Stone season 2",
+  "revision": 1371993753,
+  "fetched_at": "2026-12-25T06:38:18+00:00",
+  "sha256": "f0d04835f58a3499b7a1e7d44af6896113f4324f9ecabdf2fc4e73ff451eef66"
+ },
+ {
+  "file": "data/raw/wikipedia/dr_stone/1379114574.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Dr. Stone season 3",
+  "revision": 1379114574,
+  "fetched_at": "2026-12-25T06:38:21+00:00",
+  "sha256": "5929b27952202cfb509fc9fe656d96b334330a32285bcd3698fb19392526d852"
+ },
+ {
+  "file": "data/raw/wikipedia/my_hero_academia/1391370596.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "My Hero Academia season 1",
+  "revision": 1391370596,
+  "fetched_at": "2026-12-25T06:38:25+00:00",
+  "sha256": "bc7f82beaa496a431c9f3085d2bb5481fad2cdd6acd498090e07f2a89d896cc0"
+ },
+ {
+  "file": "data/raw/wikipedia/my_hero_academia/1356127086.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "My Hero Academia season 2",
+  "revision": 1356127086,
+  "fetched_at": "2026-12-25T06:38:29+00:00",
+  "sha256": "ee132d11850fafbd11c8ee7e312fbfb2df94a4a5ede577c360079a89a3547ead"
+ },
+ {
+  "file": "data/raw/wikipedia/my_hero_academia/1377659755.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "My Hero Academia season 3",
+  "revision": 1377659755,
+  "fetched_at": "2026-12-25T06:38:32+00:00",
+  "sha256": "97cee54d98246858165806d86a1b0b0abc128b411ef043fe5c93b041dabe94f6"
+ },
+ {
+  "file": "data/raw/wikipedia/my_hero_academia/1373264285.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "My Hero Academia season 4",
+  "revision": 1373264285,
+  "fetched_at": "2026-12-25T06:39:01+00:00",
+  "sha256": "1c58f189089efd9234a60418551adaffe5b068a01da7a926990e8d3876163d2b"
+ },
+ {
+  "file": "data/raw/wikipedia/my_hero_academia/1379267909.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "My Hero Academia season 5",
+  "revision": 1379267909,
+  "fetched_at": "2026-12-25T06:39:05+00:00",
+  "sha256": "79a98bfb6ad90863647c9455cf387e49bab8194b0edb6a3289bf485d280b1af4"
+ },
+ {
+  "file": "data/raw/wikipedia/my_hero_academia/1389246962.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "My Hero Academia season 6",
+  "revision": 1389246962,
+  "fetched_at": "2026-12-25T06:39:09+00:00",
+  "sha256": "c2b864e30371e20ad7f5524c2ac70e54f3ac0961bf4ec9ac4766d81dc592e8cd"
+ },
+ {
+  "file": "data/raw/wikipedia/my_hero_academia/1375804144.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "My Hero Academia season 7",
+  "revision": 1375804144,
+  "fetched_at": "2026-12-25T06:39:12+00:00",
+  "sha256": "77e26daf880e2d326e8313d64571ecefc7efe48fe23dc7ad440942052d6a7220"
+ },
+ {
+  "file": "data/raw/wikipedia/better_call_saul/1388584361.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Better Call Saul season 1",
+  "revision": 1388584361,
+  "fetched_at": "2026-12-25T06:39:16+00:00",
+  "sha256": "e8f22532f0ae190b46aa78bbcc60d1f40bb9ed8f36dee45331d4b8661715d2b7"
+ },
+ {
+  "file": "data/raw/wikipedia/better_call_saul/1384372839.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Better Call Saul season 2",
+  "revision": 1384372839,
+  "fetched_at": "2026-12-25T06:39:20+00:00",
+  "sha256": "e3b53b4650dde52d3404a47f5b0392c89396ef4723e4ed5847e489bcec4035f4"
+ },
+ {
+  "file": "data/raw/wikipedia/better_call_saul/1388998744.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Better Call Saul season 3",
+  "revision": 1388998744,
+  "fetched_at": "2026-12-25T06:39:24+00:00",
+  "sha256": "cd59bb09049d680a20ed1cc0743d2ae7d945f1851ca8b8b9e58dcf96ee2a9db5"
+ },
+ {
+  "file": "data/raw/wikipedia/better_call_saul/1384373205.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Better Call Saul season 4",
+  "revision": 1384373205,
+  "fetched_at": "2026-12-25T06:39:28+00:00",
+  "sha256": "7562e813514bbe0d023c710944a5bee5817da14ac2358de4882c21cd6e514eef"
+ },
+ {
+  "file": "data/raw/wikipedia/better_call_saul/1384373308.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Better Call Saul season 5",
+  "revision": 1384373308,
+  "fetched_at": "2026-12-25T06:39:32+00:00",
+  "sha256": "c051f32101465484a596dda9bcb08fc82887c542c0930ddda8472a526667df31"
+ },
+ {
+  "file": "data/raw/wikipedia/better_call_saul/1384374826.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Better Call Saul season 6",
+  "revision": 1384374826,
+  "fetched_at": "2026-12-25T06:39:35+00:00",
+  "sha256": "e89fd5bf13e899a8022ed3c8b88394b033b9466d8613df83770648352cb188db"
+ },
+ {
+  "file": "data/raw/wikipedia/stranger_things/1391309018.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Stranger Things season 1",
+  "revision": 1391309018,
+  "fetched_at": "2026-12-25T06:40:02+00:00",
+  "sha256": "40ca018c71af5e088175be603c415ddc1f2fb9edec5c7fa624f511a6a6009cee"
+ },
+ {
+  "file": "data/raw/wikipedia/stranger_things/1390302423.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Stranger Things season 2",
+  "revision": 1390302423,
+  "fetched_at": "2026-12-25T06:40:05+00:00",
+  "sha256": "6a00635c2e40a9e278d9d521c789e85c12425f3d51b39e5e53b4cd75ae5c585e"
+ },
+ {
+  "file": "data/raw/wikipedia/stranger_things/1387778938.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Stranger Things season 3",
+  "revision": 1387778938,
+  "fetched_at": "2026-12-25T06:40:11+00:00",
+  "sha256": "a0a5777ae0e9dcd8d1b80f457e56031447289195355a27dbeafb670385379c1d"
+ },
+ {
+  "file": "data/raw/wikipedia/stranger_things/1382900605.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Stranger Things season 4",
+  "revision": 1382900605,
+  "fetched_at": "2026-12-25T06:40:17+00:00",
+  "sha256": "8632af210517a1459e1e121b972210b41f84c8c78c1b83861bc2b1d81ee6388b"
+ },
+ {
+  "file": "data/raw/wikipedia/stranger_things/1389135556.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Stranger Things season 5",
+  "revision": 1389135556,
+  "fetched_at": "2026-12-25T06:40:22+00:00",
+  "sha256": "479c97ec8485ca53eb2a0aace6e01289fd07ef3e16d4f1be3f038a8bf0310419"
+ },
+ {
+  "file": "data/raw/wikipedia/arcane/1392953437.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Arcane (TV series)",
+  "revision": 1392953437,
+  "fetched_at": "2026-12-25T06:40:26+00:00",
+  "sha256": "467301452139eccf910d90a6b2bd9ac80a61985039fc943c2fe076bfcbefac5b"
+ },
+ {
+  "file": "data/raw/wikipedia/breaking_bad/1384375453.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Breaking Bad season 1",
+  "revision": 1384375453,
+  "fetched_at": "2026-12-25T06:40:29+00:00",
+  "sha256": "8b3a786327eda23cb4089826b18a5fed10ba0ad49e068b915606fb82180270f1"
+ },
+ {
+  "file": "data/raw/wikipedia/breaking_bad/1386796319.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Breaking Bad season 2",
+  "revision": 1386796319,
+  "fetched_at": "2026-12-25T06:40:33+00:00",
+  "sha256": "6b4f9093032bc2a126187141ad458b6097449fbb114938b741fe1162036814fa"
+ },
+ {
+  "file": "data/raw/wikipedia/breaking_bad/1384375958.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Breaking Bad season 3",
+  "revision": 1384375958,
+  "fetched_at": "2026-12-25T06:40:36+00:00",
+  "sha256": "ddfd40eab808156e25c022b386e882a8e45d97f1e2c3670c7cc76567f0a66c3d"
+ },
+ {
+  "file": "data/raw/wikipedia/breaking_bad/1384375858.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Breaking Bad season 4",
+  "revision": 1384375858,
+  "fetched_at": "2026-12-25T06:40:40+00:00",
+  "sha256": "df02670882029c0cb1193a6cb019fcc042931609b2434723b250e12b9e56a029"
+ },
+ {
+  "file": "data/raw/wikipedia/breaking_bad/1384376106.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Breaking Bad season 5",
+  "revision": 1384376106,
+  "fetched_at": "2026-12-25T06:41:02+00:00",
+  "sha256": "7fba1ec227a521a303f51b8088ccc74fe2a70a04e9491fce3859d282893dd346"
+ },
+ {
+  "file": "data/raw/wikipedia/game_of_thrones/1388469121.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Game of Thrones season 1",
+  "revision": 1388469121,
+  "fetched_at": "2026-12-25T06:41:06+00:00",
+  "sha256": "2bba423407b215bd67023bf631b79c9dc9aaf0f78dc206753bab68b3efbec8ac"
+ },
+ {
+  "file": "data/raw/wikipedia/game_of_thrones/1390342226.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Game of Thrones season 2",
+  "revision": 1390342226,
+  "fetched_at": "2026-12-25T06:41:10+00:00",
+  "sha256": "64f71ac26768eb36a6f116522e55ef3312c7b4df4e4a78bdc6816ba45853391d"
+ },
+ {
+  "file": "data/raw/wikipedia/game_of_thrones/1388423807.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Game of Thrones season 3",
+  "revision": 1388423807,
+  "fetched_at": "2026-12-25T06:41:14+00:00",
+  "sha256": "9fb6f7ce4944359aba2f86010cfeb96fcad7c4636e2838fcc3a90f0e3e2922e7"
+ },
+ {
+  "file": "data/raw/wikipedia/game_of_thrones/1388920716.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Game of Thrones season 4",
+  "revision": 1388920716,
+  "fetched_at": "2026-12-25T06:41:18+00:00",
+  "sha256": "d71d23ffc341d0581d73bbe9052a8afd026280352113c0fd7aa0274ce36bbacd"
+ },
+ {
+  "file": "data/raw/wikipedia/game_of_thrones/1390252949.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Game of Thrones season 5",
+  "revision": 1390252949,
+  "fetched_at": "2026-12-25T06:41:22+00:00",
+  "sha256": "1a96a0d76ac1059c0b4d2dac3a0d6a534be7ab739457747a5aa9ab260c70dbcd"
+ },
+ {
+  "file": "data/raw/wikipedia/game_of_thrones/1387982304.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Game of Thrones season 6",
+  "revision": 1387982304,
+  "fetched_at": "2026-12-25T06:41:26+00:00",
+  "sha256": "850e7b522295a94212c79f2dd94abddf311b23fffdb412588736723b7992e241"
+ },
+ {
+  "file": "data/raw/wikipedia/game_of_thrones/1379489855.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Game of Thrones season 7",
+  "revision": 1379489855,
+  "fetched_at": "2026-12-25T06:41:31+00:00",
+  "sha256": "6e34e20207032e51ef78fddb874a9600bca5fabc10e13958f3abcf21cded9567"
+ },
+ {
+  "file": "data/raw/wikipedia/game_of_thrones/1388599099.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Game of Thrones season 8",
+  "revision": 1388599099,
+  "fetched_at": "2026-12-25T06:41:35+00:00",
+  "sha256": "2596696bc6bc1ad7d4547352c4ff4c386aa00edace04b7d89f0ffea9144bb723"
+ },
+ {
+  "file": "data/raw/wikipedia/legend_of_korra/1384379956.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "The Legend of Korra season 1",
+  "revision": 1384379956,
+  "fetched_at": "2026-12-25T06:41:38+00:00",
+  "sha256": "f4358fc4041216850905e17e2be4a63dac2157d53e57713f012dbff9e3028132"
+ },
+ {
+  "file": "data/raw/wikipedia/legend_of_korra/1385469208.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "The Legend of Korra season 2",
+  "revision": 1385469208,
+  "fetched_at": "2026-12-25T06:42:01+00:00",
+  "sha256": "96ef204aab493c9a62f0bc75cd3e6c01185df9739fe98365fe130f781251ff1e"
+ },
+ {
+  "file": "data/raw/wikipedia/legend_of_korra/1377981524.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "The Legend of Korra season 3",
+  "revision": 1377981524,
+  "fetched_at": "2026-12-25T06:42:04+00:00",
+  "sha256": "841ee8f6aeabf69a0dafff0c7fdda59a577bcb2ec2835084f853bd710a08dceb"
+ },
+ {
+  "file": "data/raw/wikipedia/legend_of_korra/1393051639.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "The Legend of Korra season 4",
+  "revision": 1393051639,
+  "fetched_at": "2026-12-25T06:42:08+00:00",
+  "sha256": "6db4d9764db9ff9b5384a1aa2a3003c62f9734d47adfef45dc4edd4725b62ca5"
+ },
+ {
+  "file": "data/raw/wikipedia/friends/1389147206.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Friends season 1",
+  "revision": 1389147206,
+  "fetched_at": "2026-12-25T06:42:13+00:00",
+  "sha256": "c72764391862f8fdacb4377e8bc0ae3a02f44791bb3e2b57b31ecd586ee023a9"
+ },
+ {
+  "file": "data/raw/wikipedia/friends/1389040717.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Friends season 2",
+  "revision": 1389040717,
+  "fetched_at": "2026-12-25T06:42:16+00:00",
+  "sha256": "239d0272c7ba6d9bd6dec0413daf11fc9f63965b8fc9cb3b6e440cb4e6ed2956"
+ },
+ {
+  "file": "data/raw/wikipedia/friends/1389040708.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Friends season 3",
+  "revision": 1389040708,
+  "fetched_at": "2026-12-25T06:42:20+00:00",
+  "sha256": "9a8fbd728b5f46bc43cade6c006212d54ad20442daacd458aa42f70a3bc070cb"
+ },
+ {
+  "file": "data/raw/wikipedia/friends/1391600848.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Friends season 4",
+  "revision": 1391600848,
+  "fetched_at": "2026-12-25T06:42:25+00:00",
+  "sha256": "29f44d86de74d297ef91c776b80b14369b779a6b7d15109bb592105ca965f98c"
+ },
+ {
+  "file": "data/raw/wikipedia/friends/1389040692.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Friends season 5",
+  "revision": 1389040692,
+  "fetched_at": "2026-12-25T06:42:28+00:00",
+  "sha256": "f3477d03f225e69bac7346ca92003bbe096ae34ffe2bbdeded7b57e2ef81bd0b"
+ },
+ {
+  "file": "data/raw/wikipedia/friends/1389324598.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Friends season 6",
+  "revision": 1389324598,
+  "fetched_at": "2026-12-25T06:42:32+00:00",
+  "sha256": "7cd4996f41a5ce803d53170be125a3c284b24205a69ca40ab8d731e354757145"
+ },
+ {
+  "file": "data/raw/wikipedia/friends/1389328974.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Friends season 7",
+  "revision": 1389328974,
+  "fetched_at": "2026-12-25T06:42:36+00:00",
+  "sha256": "4823478801bbbf6ade8d3f76c9a9a10a0eb832fd39fec2e93c2e8ecfce973077"
+ },
+ {
+  "file": "data/raw/wikipedia/friends/1392256634.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Friends season 8",
+  "revision": 1392256634,
+  "fetched_at": "2026-12-25T06:43:02+00:00",
+  "sha256": "f031667ab1ef4f1811d1d5498292a4d1a89fb92aa6d10bb75157ca759f600b9e"
+ },
+ {
+  "file": "data/raw/wikipedia/friends/1389040650.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Friends season 9",
+  "revision": 1389040650,
+  "fetched_at": "2026-12-25T06:43:05+00:00",
+  "sha256": "6ba8d86bbace2ad00059d733d0ba448b31446094135fa1be01b15f7b68f6a585"
+ },
+ {
+  "file": "data/raw/wikipedia/friends/1392260533.json",
+  "origin": "English Wikipedia (MediaWiki API action=parse)",
+  "title": "Friends season 10",
+  "revision": 1392260533,
+  "fetched_at": "2026-12-25T06:43:09+00:00",
+  "sha256": "a598ad8d6baea9715efc9fccd8b3ada73c5d1a0217edeeebd8b5d09ca60e8cf3"
+ },
+ {
+  "file": "data/raw/reddit/comments/attack_on_titan.jsonl",
+  "origin": "Arctic Shift comments/tree (v4 crawl, fields: id, link_id, parent_id, author, body, score, created_utc)",
+  "sha256": "251358f03ab71c933010e3fb09350f580c7c96203fd3d37fdf8890a756fcb175",
+  "seeded_from": "data/reddit/comments/attack_on_titan.jsonl",
+  "fetched_at": "2026-12-14T04:58:06+00:00"
+ },
+ {
+  "file": "data/raw/reddit/comments/demon_slayer_kimetsu_no_yaiba.jsonl",
+  "origin": "Arctic Shift comments/tree (v4 crawl, fields: id, link_id, parent_id, author, body, score, created_utc)",
+  "sha256": "6ad31b6c568daea88153c773c95a672b2d10de331fb63342fb1e94523608e47f",
+  "seeded_from": "data/reddit/comments/demon_slayer_kimetsu_no_yaiba.jsonl",
+  "fetched_at": "2026-12-14T05:00:50+00:00"
+ },
+ {
+  "file": "data/raw/reddit/comments/spy_x_family.jsonl",
+  "origin": "Arctic Shift comments/tree (v4 crawl, fields: id, link_id, parent_id, author, body, score, created_utc)",
+  "sha256": "957ac47db18b7603c93a4e866123535511aabf266622b70c4f328dff66b2eca5",
+  "seeded_from": "data/reddit/comments/spy_x_family.jsonl",
+  "fetched_at": "2026-12-14T05:13:29+00:00"
+ },
+ {
+  "file": "data/raw/reddit/comments/kaguya_sama_love_is_war.jsonl",
+  "origin": "Arctic Shift comments/tree (v4 crawl, fields: id, link_id, parent_id, author, body, score, created_utc)",
+  "sha256": "9dd49269554220e15fa1ba63597e61f6fc8f7df8f3f12c9202733efe470761a3",
+  "seeded_from": "data/reddit/comments/kaguya_sama_love_is_war.jsonl",
+  "fetched_at": "2026-12-14T05:03:09+00:00"
+ },
+ {
+  "file": "data/raw/reddit/comments/mob_psycho_100.jsonl",
+  "origin": "Arctic Shift comments/tree (v4 crawl, fields: id, link_id, parent_id, author, body, score, created_utc)",
+  "sha256": "25d369b2b9175754ad41eb28c852366bff53397a9454f3fdc4eee8e7b9f7cab0",
+  "seeded_from": "data/reddit/comments/mob_psycho_100.jsonl",
+  "fetched_at": "2026-12-14T05:14:17+00:00"
+ },
+ {
+  "file": "data/raw/reddit/comments/dr_stone.jsonl",
+  "origin": "Arctic Shift comments/tree (v4 crawl, fields: id, link_id, parent_id, author, body, score, created_utc)",
+  "sha256": "fb0795e161512814dd50adf72b59cdd8390867e382e8908085a134341e5769a4",
+  "seeded_from": "data/reddit/comments/dr_stone.jsonl",
+  "fetched_at": "2026-12-14T05:14:33+00:00"
+ },
+ {
+  "file": "data/raw/reddit/comments/my_hero_academia.jsonl",
+  "origin": "Arctic Shift comments/tree (v4 crawl, fields: id, link_id, parent_id, author, body, score, created_utc)",
+  "sha256": "79cfe3c4af8565c119d76cadbaf164ee7311545d9ab13c26875867d39530fcb2",
+  "seeded_from": "data/reddit/comments/my_hero_academia.jsonl",
+  "fetched_at": "2026-12-14T05:11:55+00:00"
+ },
+ {
+  "file": "data/raw/reddit/comments/better_call_saul.jsonl",
+  "origin": "Arctic Shift comments/tree (v4 crawl, fields: id, link_id, parent_id, author, body, score, created_utc)",
+  "sha256": "0eb3896eac8c237c215fe8e9615f31f39b6a27eb79ab47f67482d35f4ecbc618",
+  "seeded_from": "data/reddit/comments/better_call_saul.jsonl",
+  "fetched_at": "2026-12-14T05:17:51+00:00"
+ },
+ {
+  "file": "data/raw/reddit/comments/stranger_things.jsonl",
+  "origin": "Arctic Shift comments/tree (v4 crawl, fields: id, link_id, parent_id, author, body, score, created_utc)",
+  "sha256": "e24ddcfef4604d3bc2190281ba7513e039efb7e9ff8680a138dc66fe20de7287",
+  "seeded_from": "data/reddit/comments/stranger_things.jsonl",
+  "fetched_at": "2026-12-14T05:36:44+00:00"
+ },
+ {
+  "file": "data/raw/reddit/comments/arcane.jsonl",
+  "origin": "Arctic Shift comments/tree (v4 crawl, fields: id, link_id, parent_id, author, body, score, created_utc)",
+  "sha256": "eebda0d79f5461ca3e08f63da0e0a8c7dd5d613f032623325813c7f5a3aa9044",
+  "seeded_from": "data/reddit/comments/arcane.jsonl",
+  "fetched_at": "2026-12-14T05:39:35+00:00"
+ },
+ {
+  "file": "data/raw/reddit/friends/1ec0mbi.json",
+  "origin": "Arctic Shift comments/tree (v4 fetch_friends.py, id -> body only)",
+  "sha256": "9b2931170766d83d0fa64e74a999ecd0f18db8ea1a136d5b9a499237cb48fbdb",
+  "seeded_from": "data/friends/1ec0mbi.json",
+  "fetched_at": "2026-12-19T02:30:44+00:00"
+ },
+ {
+  "file": "data/raw/reddit/friends/14gpgny.json",
+  "origin": "Arctic Shift comments/tree (v4 fetch_friends.py, id -> body only)",
+  "sha256": "0b1dfff959c657f1879caa8a73b211c51fdf415dd7ba813d8670b80ba67ea8c8",
+  "seeded_from": "data/friends/14gpgny.json",
+  "fetched_at": "2026-12-19T02:30:58+00:00"
+ },
+ {
+  "file": "data/raw/reddit/friends/1l8l3sp.json",
+  "origin": "Arctic Shift comments/tree (v4 fetch_friends.py, id -> body only)",
+  "sha256": "07002d748c472bd02f94ba8e9d83f1813f20c99cf225e5abe9ea990f582cb06e",
+  "seeded_from": "data/friends/1l8l3sp.json",
+  "fetched_at": "2026-12-19T02:31:01+00:00"
+ },
+ {
+  "file": "data/raw/reddit/friends/o5ibyt.json",
+  "origin": "Arctic Shift comments/tree (v4 fetch_friends.py, id -> body only)",
+  "sha256": "097a1d7683e0269d5b2d0ffa41337139a13d05467b21014a93468063cf9c173c",
+  "seeded_from": "data/friends/o5ibyt.json",
+  "fetched_at": "2026-12-19T02:31:15+00:00"
+ }
+]
