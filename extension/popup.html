@@ -23,11 +23,18 @@
         <button id="ignore-spoilers" class="secondary" type="button" disabled>我不介意劇透</button>
         <button id="mark-current" class="secondary" type="button" hidden>我看過目前這集</button>
       </section>
+      <label for="sensitivity">遮蔽強度</label>
+      <select id="sensitivity">
+        <option value="strict">嚴格：寧可多遮</option>
+        <option value="balanced">平衡（預設）</option>
+        <option value="relaxed">寬鬆：少遮已看過的劇情</option>
+      </select>
+      <p id="sensitivity-note" class="note"></p>
       <button id="scan" type="button">掃描目前頁面</button>
       <p id="status" role="status">支援作品會自動辨識；進度只存在這台裝置。</p>
       <footer>只在 IMDb 和 Reddit 自動掃描 · 劇情比對在本機完成</footer>
     </main>
-    <script src="progress-controls.js"></script>
+    <script src="spoiler_model.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

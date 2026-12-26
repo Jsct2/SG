@@ -3,7 +3,8 @@
   window.__spoilerGuardProgressReady = true;
 
   const MARK = "data-spoilerguard";
-  const Core = globalThis.SpoilerCore;   // extension/spoiler_core.js, loaded before this script
+  const Core = globalThis.SpoilerCore;       // extension/spoiler_core.js, loaded before this script
+  const Progress = globalThis.ProgressCore;  // extension/progress_core.js, loaded before this script
   let catalog = null;
   const indexCache = new Map();
   let lastResults = [];
@@ -45,18 +46,24 @@
     const data = await getCatalog();
     const { progressByShow } = await chrome.storage.local.get({ progressByShow: {} });
     const pageText = normalize([location.href, document.title, document.querySelector("h1")?.innerText || ""].join(" "));
-    const detected = findShow(pageText, data.shows);
-    const manual = manualContext?.url === location.href ? manualContext.showId : "";
-    const showId = detected || (Object.hasOwn(data.shows, manual) ? manual : "");
+    const showId = findShow(pageText, data.shows) || ((saved.activeShow && data.shows[saved.activeShow]) ? saved.activeShow : "");
+    if (!showId) return { showId: "", showTitle: "", episode: 0, estimate: 0, safeProgress: 0, basis: "none", confidence: 0, known: false };
+
     const show = data.shows[showId];
-    const state = progressByShow[showId] || {};
-    const confirmed = Number(state.confirmed) || 0;
-    return {
+    const episode = findEpisode(showId, pageText, show);
+    const state = (saved.progressByShow || {})[showId] || { confirmed: 0, events: [] };
+    // safeProgress = the tau the scan uses (extension/progress_core.js): the confirmed episode when there is one.
+    const guard = Progress.protection(show, state);
+    const context = {
       showId,
-      showTitle: show?.title || "",
-      episode: detected ? findEpisode(show) : 0,
-      safeProgress: confirmed,
-      mode: state.mode || (confirmed > 0 ? "protect" : ""),
+      showTitle: show.title,
+      episode,
+      url: location.href,
+      estimate: Progress.displayEstimate(show, state),
+      safeProgress: guard.episode,
+      basis: guard.basis,
+      confidence: guard.basis === "confirmed" ? 1 : Progress.estimateProgress(show, state).confidence,
+      known: Boolean(state.confirmed || (state.events || []).length)
     };
   }
 
@@ -97,8 +104,32 @@
     match = raw.match(/\b(?:episode|ep\.?)\s*#?\s*(\d{1,3})\b/i);
     if (!match) match = raw.match(/\/episode[-_/](\d{1,3})(?:\/|$)/i);
     if (!match) return 0;
-    const episode = Number(match[1]);
-    return episode <= SGProgressControls.episodeLimit(show) ? episode : 0;
+    return Number(match[1]);
+  }
+
+  async function recordBrowsing(context) {
+    if (!context.showId || !context.episode) return;
+    const key = "browse:" + context.showId + ":" + location.pathname;
+    const saved = await chrome.storage.local.get({ progressByShow: {}, evidenceKeys: [] });
+    if (saved.evidenceKeys.includes(key)) return;
+    const progressByShow = saved.progressByShow || {};
+    const state = progressByShow[context.showId] || { confirmed: 0, events: [] };
+    state.events = [...(state.events || []), { episode: context.episode, kind: "browse", at: Date.now() }].slice(-40);
+    progressByShow[context.showId] = state;
+    const evidenceKeys = [...saved.evidenceKeys, key].slice(-250);
+    await chrome.storage.local.set({ progressByShow, evidenceKeys });
+  }
+
+  async function setProgress(showId, episode, replace = false) {
+    const saved = await chrome.storage.local.get({ progressByShow: {} });
+    const progressByShow = saved.progressByShow || {};
+    const state = progressByShow[showId] || { confirmed: 0, events: [] };
+    state.confirmed = replace ? episode : Math.max(Number(state.confirmed) || 0, episode);
+    const history = replace ? (state.events || []).filter((event) => event.kind !== "confirmed") : (state.events || []);
+    state.events = episode ? [...history, { episode, kind: "confirmed", at: Date.now() }].slice(-40) : history;
+    progressByShow[showId] = state;
+    await chrome.storage.local.set({ progressByShow, activeShow: showId });
+    return { ok: true, episode };
   }
 
   // Language-model index for one show, built once per page from the episode summaries.
@@ -110,20 +141,27 @@
     return indexCache.get(showId);
   }
 
-  function judge(d, showId, show, tau) {
-    const model = (show && globalThis.SG_TRANSFER_MODEL) || globalThis.SG_SPOILER_MODEL;
-    const index = show ? showIndex(showId, show) : null;
-    if (model) {
-      const score = Core.scorePassage(d, index, tau, model);
-      const threshold = index ? model.threshold : model.textOnlyThreshold;
-      if (score > threshold) return { episode: index ? Core.likelyEpisode(d, index, tau) : 0, score };
-      return null;
-    }
-    // Without the trained model, use the unigram threshold or the IMDb classifier.
-    if (index) {
-      if (!(index.numbers.at(-1) > tau)) return null;
-      const verdict = Core.assess(d, index, tau);
+  // Decision rule (research/REPORT.md, research/real/results.md), SpoilerCore.spoilerScore:
+  //   known show   : P = sigma(a0 + a1*T(s)) * sigma(bias + w_F*F + w_U*U + w_PN*PN)   "is it about the story?" x "is that story after tau?"
+  //   unknown show : P = sigma(a0 + a1*T(s))                                            only the first question can be asked
+  // T = spoiler-language score (Naive Bayes, learned from Reddit spoiler tags), F = future-vs-past score from the summaries,
+  // U / PN = log-odds of new vs. already-used words / word pairs (new = first used in the summaries after tau).
+  // The threshold follows the sensitivity setting.
+  // Without spoiler_model.js it falls back to the calibrated-threshold rule and the IMDb classifier.
+  function judge(text, showId, show, progress, sensitivity) {
+    const M = globalThis.SG_SPOILER_MODEL;
+    if (show) {
+      const index = showIndex(showId, show);
+      if (M) {
+        const r = Core.spoilerScore(text, index, progress, M, { threshold: M.presets?.[sensitivity] ?? M.threshold });
+        return r.flag ? { episode: Core.likelyEpisode(text, index, progress), score: r.p, newPairs: r.newPairs || [] } : null;
+      }
+      const verdict = Core.assess(text, index, progress);
       return verdict?.spoiler ? { episode: verdict.episode, score: verdict.score } : null;
+    }
+    if (M) {
+      const r = Core.spoilerScore(text, null, 0, M);
+      return r.flag ? { episode: 0, score: r.p } : null;
     }
     if (globalThis.SG_MODEL) {
       const probability = predict(d, globalThis.SG_MODEL);
@@ -194,25 +232,21 @@
     const candidates = new Set();
     if (document.body) collectCandidates(document.body, candidates);
     const hits = [];
-    const tau = context.safeProgress;
+    const progress = context.safeProgress;   // never above the viewer's confirmed episode (progress_core.js)
+    const { sensitivity } = await chrome.storage.local.get({ sensitivity: "balanced" });
     for (const node of candidates) {
       if (node.closest("header, nav, footer, aside")) continue;
-      const parts = passages(node);
-      let result = null;
-      for (const text of parts) {
-        if (!text || text.length > 5000) continue;
-        if (text.length < 45 && !(show && globalThis.SG_TRANSFER_MODEL &&
-            node.matches('article, [role="article"], figure, shreddit-post, [slot="comment"], p') &&
-            Core.styleTokens(text).length >= 5)) continue;
-        result = judge(text, context.showId, show, tau);
-        if (result) break;
-      }
+      const text = String(node.innerText || node.textContent || "").trim();
+      if (text.length < 45 || text.length > 5000) continue;
+      const result = judge(text, context.showId, show, progress, sensitivity);
       if (!result) continue;
       node.setAttribute(MARK, "true");
       node.dataset.sgShow = context.showId;
       node.setAttribute("data-sg-episode", String(result.episode));
+      // Explain with the word pair the story only joins later, when there is one ("heisenberg + bathroom 第 54 集").
+      const pair = result.newPairs?.[0];
       node.setAttribute("data-sg-reason", show
-        ? "可能涉及 " + context.showTitle + " 第 " + result.episode + " 集以後的劇情"
+        ? "可能涉及 " + context.showTitle + " 第 " + result.episode + " 集以後的劇情" + (pair ? "（「" + pair[0] + " + " + pair[1] + "」第 " + pair[2] + " 集才一起出現）" : "")
         : "模型判定可能含劇透");
       addStyles(node.getRootNode());
       node.classList.add("sg-spoiler");
@@ -261,59 +295,27 @@
     host.dataset.sgUi = "true";
     host.dataset.showId = context.showId;
     const shadow = host.attachShadow({ mode: "open" });
-    shadow.innerHTML = `
-      <style>
-        :host { all: initial; position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; }
-        form { box-sizing: border-box; width: min(330px, calc(100vw - 32px)); padding: 16px; border: 1px solid #d7ded8;
-          border-radius: 12px; background: #fff; color: #202722; box-shadow: 0 6px 24px #0002; font: 14px/1.45 system-ui, sans-serif; }
-        h2 { margin: 0; font-size: 16px; }
-        p { margin: 5px 0 12px; color: #526058; }
-        .fields, .actions { display: flex; gap: 8px; }
-        label { flex: 1; min-width: 0; }
-        select { display: block; width: 100%; margin-top: 3px; padding: 7px; font: inherit; }
-        .actions { flex-wrap: wrap; margin-top: 12px; }
-        button { border: 0; border-radius: 7px; padding: 8px 10px; background: #28634c; color: #fff; font: inherit; cursor: pointer; }
-        button.secondary { background: #e9f0eb; color: #214b38; }
-        p:empty { display: none; }
-      </style>
-      <form aria-labelledby="title">
-        <h2 id="title">設定觀看進度</h2>
-        <p id="show-title"></p>
-        <div class="fields">
-          <label>季<select id="season"></select></label>
-          <label>集<select id="episode"></select></label>
-        </div>
-        <div class="actions">
-          <button type="submit">儲存進度</button>
-          <button type="button" class="secondary">我不介意劇透</button>
-        </div>
-        <p role="status"></p>
-      </form>`;
-    shadow.querySelector("#show-title").textContent = show.title + " · 選擇你最後看完的一集";
-    const episode = shadow.querySelector("#episode");
-    SGProgressControls.fill(shadow.querySelector("#season"), episode, show);
-    const form = shadow.querySelector("form");
-    const buttons = shadow.querySelectorAll("button");
-
-    async function save(ignore) {
-      buttons.forEach((button) => { button.disabled = true; });
-      try {
-        const result = await chrome.runtime.sendMessage({
-          type: "SG_SAVE_PROGRESS", showId: context.showId, episode: Number(episode.value), replace: true, ignore,
-        });
-        if (result?.ok) {
-          host.remove();
-          scheduleScan();
-          return;
-        }
-      } catch {}
-      shadow.querySelector('[role="status"]').textContent = "儲存失敗，請再試一次。";
-      buttons.forEach((button) => { button.disabled = false; });
-    }
-
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      save(false);
+    const episode = Math.max(0, ...hits.map((hit) => hit.episode));
+    shadow.innerHTML = [
+      "<style>:host{all:initial}.backdrop{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:start center;padding:9vh 16px 16px;background:rgba(14,25,19,.42);font:14px/1.5 system-ui,sans-serif}.card{width:min(430px,calc(100vw - 32px));padding:22px;border-radius:16px;background:#fff;color:#202722;box-shadow:0 18px 60px rgba(0,0,0,.28)}h2{margin:0 0 8px;font-size:18px}p{margin:0 0 14px;color:#526058}.actions{display:flex;gap:8px;flex-wrap:wrap}button{border:0;border-radius:8px;padding:9px 14px;background:#28634c;color:white;font:inherit;font-weight:650;cursor:pointer}.secondary{background:#e9eee9;color:#26392e}</style>",
+      "<div class='backdrop' role='dialog' aria-modal='true'><section class='card'><h2>SpoilerGuard 遮住了可能的後續劇情</h2><p class='summary'></p><div class='actions'><button class='seen' type='button'>我看過這集</button><button class='close secondary' type='button'>繼續閱讀</button></div></section></div>"
+    ].join("");
+    const basis = {
+      confirmed: "依你設定的進度，遮住第 " + context.safeProgress + " 集以後的劇情",
+      browsing: "尚未設定進度；依瀏覽紀錄保守地遮住第 " + context.safeProgress + " 集以後的劇情",
+      none: "尚未設定進度，先遮住整部作品的劇情；在工具列設定看到第幾集，就只會遮後續集數"
+    }[context.basis] || "";
+    const summary = context.showTitle
+      ? basis + "。遮住 " + hits.length + " 則內容。"
+      : "遮住 " + hits.length + " 則可能含劇透的內容。";
+    shadow.querySelector(".summary").textContent = summary;
+    const seenButton = shadow.querySelector(".seen");
+    if (!context.showId || !episode) seenButton.hidden = true;
+    else seenButton.textContent = "我看過第 " + episode + " 集";
+    seenButton.addEventListener("click", async () => {
+      await setProgress(context.showId, episode);
+      host.remove();
+      scanNow();
     });
     buttons[1].addEventListener("click", () => save(true));
     document.documentElement.append(host);

@@ -18,6 +18,4 @@ button.secondary { margin-top: 8px; color: #28634c; background: #e9f0eb; }
 button.secondary:hover { background: #dce9df; }
 #status { min-height: 34px; margin: 10px 0 0; color: #526058; font-size: 12px; }
 footer { padding-top: 10px; border-top: 1px solid #e1e6e1; color: #78827b; font-size: 11px; }
-.progress-fields { display: flex; gap: 8px; }
-.progress-fields label { flex: 1; min-width: 0; margin-top: 0; }
-.progress-fields select { margin-top: 5px; }
+.note { margin: 6px 0 0; color: #66716a; font-size: 12px; }

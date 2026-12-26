@@ -6,6 +6,8 @@ const ignoreButton = document.querySelector("#ignore-spoilers");
 const currentButton = document.querySelector("#mark-current");
 const scanButton = document.querySelector("#scan");
 const status = document.querySelector("#status");
+const sensitivitySelect = document.querySelector("#sensitivity");
+const sensitivityNote = document.querySelector("#sensitivity-note");
 let catalog = { shows: {} };
 let currentTab;
 let pageContext = {};
@@ -19,17 +21,29 @@ async function initialize() {
     [currentTab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (currentTab?.id && /^https?:/.test(currentTab.url || "")) {
       try {
-        await chrome.scripting.executeScript({
-          target: { tabId: currentTab.id },
-          files: ["model.js", "spoiler_core.js", "spoiler_model.js", "transfer_model.js", "progress-controls.js", "progress_guard.js"],
-        });
-        pageContext = await chrome.tabs.sendMessage(currentTab.id, { type: "SG_GET_CONTEXT" }) || {};
-      } catch {}
+        await chrome.scripting.executeScript({ target: { tabId: currentTab.id }, files: ["model.js", "spoiler_core.js", "progress_core.js", "spoiler_model.js", "progress_guard.js"] });
+        pageContext = await chrome.tabs.sendMessage(currentTab.id, { type: "SG_GET_CONTEXT" });
+      } catch {
+        pageContext = {};
+      }
     }
     const { activeShow } = await chrome.storage.local.get({ activeShow: "" });
     const initial = pageContext.showId || activeShow;
     if (catalog.shows[initial]) showSelect.value = initial;
     await loadShow();
+    if (pageContext.showTitle) {
+      // pageContext.safeProgress is the episode the scan protects from (extension/progress_core.js).
+      const basis = {
+        confirmed: "依你設定的第 " + pageContext.safeProgress + " 集，遮住之後的劇情。",
+        browsing: "尚未設定進度，依瀏覽紀錄保守地遮住第 " + pageContext.safeProgress + " 集以後的劇情。告訴我看到第幾集，可以遮得更準。",
+        none: "尚未設定進度，會遮住整部作品的劇情。告訴我看到第幾集，就只遮後續集數。"
+      }[pageContext.basis] || "";
+      estimateText.textContent = "目前頁面辨識為 " + pageContext.showTitle + "；" + basis;
+    }
+    updateCurrentButton();
+    const { sensitivity } = await chrome.storage.local.get({ sensitivity: "balanced" });
+    sensitivitySelect.value = sensitivity;
+    describeSensitivity();
   } catch {
     status.textContent = "作品資料載入失敗，請重新載入擴充功能。";
   }
@@ -83,6 +97,21 @@ async function saveProgress(progress, ignore = false, replace = true) {
     currentButton.disabled = false;
   }
 }
+
+// Measured on held-out shows (research/real/results.md): share of spoiler-tagged comments masked and of
+// already-watched plot sentences masked at each preset's threshold.
+function describeSensitivity() {
+  const rates = globalThis.SG_SPOILER_MODEL?.presetRates?.[sensitivitySelect.value];
+  sensitivityNote.textContent = rates
+    ? "測試資料上：遮住 " + Math.round(rates.spoilers * 100) + "% 的劇透留言、" + Math.round(rates.pastPlot * 100) + "% 已看過的劇情。"
+    : "";
+}
+
+sensitivitySelect.addEventListener("change", async () => {
+  await chrome.storage.local.set({ sensitivity: sensitivitySelect.value });
+  describeSensitivity();
+  if (currentTab?.id) await chrome.tabs.sendMessage(currentTab.id, { type: "SG_SCAN" }).catch(() => {});
+});
 
 showSelect.addEventListener("change", loadShow);
 saveButton.addEventListener("click", () => saveProgress(Number(episode.value)));

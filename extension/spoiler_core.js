@@ -214,164 +214,68 @@
     return known ? later / known : 0;
   }
 
-  // G(d, tau) compares matches to individual plot sentences. Pairs are unordered and span at
-  // most five content-token positions within a sentence, so they can survive changes in word order.
-  function plotTerms(sentences, expand) {
-    const words = new Set();
-    const pairs = new Set();
-    for (const sentence of sentences) {
-      const tokens = tokenize(expand(sentence));
-      for (const [i, left] of tokens.entries()) {
-        words.add(left);
-        for (const right of tokens.slice(i + 1, i + 6)) {
-          if (left !== right) pairs.add(left < right ? left + " " + right : right + " " + left);
-        }
+  // ---------------------------------------------------------------- novelty: has the viewer met this yet?
+  // F compares how often the pooled past and future summaries use each word, so it measures *which side mentions a word
+  // more*, not *whether it is new*. A character introduced just before tau is mentioned more in later summaries, so plot
+  // from the episode the viewer just watched looks like future plot. Novelty asks whether the story has used it yet:
+  //   U(s, tau)  = log (new words + 0.5) / (old words + 0.5)    over the passage's content words found in the summaries;
+  //                new = first used in the summaries after tau, old = used by tau
+  //   PN(s, tau) = log (new pairs + 0.5) / (old pairs + 0.5)    over pairs of distinctive words of the passage (each in at
+  //                most PAIR_MAX_DF of the episodes) that some summary sentence uses together; new = first together after tau.
+  //                "hank" + "heisenberg" is a pair the story only joins late, although both words appear early.
+  // Like F, both are 0 when there is no evidence (nothing known), positive for new material and negative for old.
+  // options.exclude = position k of an episode to ignore (evaluation: the test sentence's own episode).
+  const PAIR_MAX_DF = 0.3, PAIR_MAX_WORDS = 40;
+  // First two episodes that use a word or pair, packed in one number: first + 4096 * second (0 = none), so the
+  // maps stay small enough for a content script (about 200k pairs for the longest show).
+  const EP = 4096;
+  const noteFirst = (map, key, n) => {
+    const v = map.get(key);
+    if (v === undefined) map.set(key, n);
+    else if (v < EP && v !== n) map.set(key, v + EP * n);
+  };
+  const firstExcept = (v, held) => {
+    if (v === undefined) return undefined;
+    const first = v % EP, second = Math.floor(v / EP);
+    return first !== held ? first : second || undefined;
+  };
+  function noveltyIndex(index) {
+    if (index.novelty) return index.novelty;
+    const df = new Map();
+    for (const m of index.counts) for (const w of m.keys()) df.set(w, (df.get(w) || 0) + 1);
+    const maxDf = Math.max(2, PAIR_MAX_DF * index.numbers.length);
+    const ids = new Map();   // distinctive word -> id; a pair is the number id(a) * 2^20 + id(b), id(a) < id(b)
+    for (const [w, d] of df) if (d <= maxDf) ids.set(w, ids.size);
+    const words = new Map(), pairs = new Map();
+    index.numbers.forEach((n, k) => {
+      for (const w of index.counts[k].keys()) noteFirst(words, w, n);
+      for (const sentence of splitSentences(index.texts[k], 15)) {
+        const ws = [...new Set(tokenize(index.expand(sentence)).map((w) => ids.get(w)).filter((i) => i !== undefined))].sort((a, b) => a - b);
+        for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) noteFirst(pairs, ws[i] * 1048576 + ws[j], n);
       }
+    });
+    index.novelty = { words, pairs, ids, df };
+    return index.novelty;
+  }
+  function novelty(text, index, tau, options = {}) {
+    const { words, pairs, ids, df } = noveltyIndex(index);
+    const held = options.exclude >= 0 ? index.numbers[options.exclude] : undefined;
+    const tokens = [...new Set(tokenize(index.expand(text)))];
+    let known = 0, later = 0;
+    for (const w of tokens) { const f = firstExcept(words.get(w), held); if (f === undefined) continue; known++; if (f > tau) later++; }
+    const ws = tokens.filter((w) => ids.has(w)).slice(0, PAIR_MAX_WORDS).sort((a, b) => ids.get(a) - ids.get(b));
+    let knownPairs = 0, laterPairs = 0;
+    const found = [];
+    for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) {
+      const f = firstExcept(pairs.get(ids.get(ws[i]) * 1048576 + ids.get(ws[j])), held);
+      if (f === undefined) continue;
+      knownPairs++;
+      if (f > tau) { laterPairs++; found.push([ws[i], ws[j], f, -Math.log(df.get(ws[i]) * df.get(ws[j]))]); }
     }
-    return { words, pairs };
-  }
-
-  function buildPlotIndex(index) {
-    const postings = new Map();
-    const episodeBySentence = [];
-    for (const [episode, summary] of index.texts.entries()) {
-      for (const paragraph of String(summary || "").split("\n")) {
-        for (const sentence of splitSentences(paragraph)) {
-          const id = episodeBySentence.push(episode) - 1;
-          const { words, pairs } = plotTerms([sentence], index.expand);
-          for (const term of [...words, ...pairs]) {
-            const posting = postings.get(term);
-            // Most nearby pairs occur once. Store their sentence ID directly to keep the index small.
-            if (posting === undefined) {
-              postings.set(term, id);
-            } else if (typeof posting === "number") {
-              postings.set(term, { sentences: [posting, id], df: episodeBySentence[posting] === episode ? 1 : 2 });
-            } else {
-              if (episodeBySentence[posting.sentences.at(-1)] !== episode) posting.df++;
-              posting.sentences.push(id);
-            }
-          }
-        }
-      }
-    }
-    return { postings, episodeBySentence };
-  }
-
-  function plotEvidence(d, index, tau, { exclude = -1 } = {}) {
-    const { postings, episodeBySentence } = index.plotIndex ??= buildPlotIndex(index);
-    const { words, pairs } = plotTerms(splitSentences(d, 1), index.expand);
-    const episodeCount = index.numbers.length - Number(exclude >= 0);
-    const matches = new Map();
-    let wordWeight = 0;
-    let pairWeight = 0;
-    let newPairs = 0, oldPairs = 0, newWords = 0, oldWords = 0;
-    for (const term of [...words, ...pairs]) {
-      const posting = postings.get(term);
-      if (posting === undefined) continue;
-      const single = typeof posting === "number";
-      const sentences = single ? [posting] : posting.sentences;
-      const held = exclude >= 0 && sentences.some((id) => episodeBySentence[id] === exclude);
-      const df = (single ? 1 : posting.df) - Number(held);
-      if (df === 0) continue;
-      const weight = Math.log(1 + episodeCount / df);
-      const isPair = pairs.has(term);
-      const seen = sentences.some((id) => episodeBySentence[id] !== exclude && index.numbers[episodeBySentence[id]] <= tau);
-      if (isPair) {
-        if (seen) oldPairs++;
-        else newPairs++;
-      } else {
-        if (seen) oldWords++;
-        else newWords++;
-      }
-      if (isPair) pairWeight += weight;
-      else wordWeight += weight;
-      for (const id of sentences) {
-        if (episodeBySentence[id] === exclude) continue;
-        if (!matches.has(id)) matches.set(id, { words: 0, pairs: 0, wordCount: 0 });
-        const match = matches.get(id);
-        if (isPair) {
-          match.pairs += weight;
-        } else {
-          match.words += weight;
-          match.wordCount++;
-        }
-      }
-    }
-    let past = 0;
-    let future = 0;
-    for (const [id, match] of matches) {
-      if (match.wordCount < 2) continue;
-      // A short overlap gives weak evidence. Co-occurrence can boost a word match by up to 50%.
-      const pairCoverage = pairWeight ? match.pairs / pairWeight : 0;
-      const similarity = match.words / (wordWeight + 8) * (1 + 0.5 * pairCoverage);
-      if (index.numbers[episodeBySentence[id]] > tau) future = Math.max(future, similarity);
-      else past = Math.max(past, similarity);
-    }
-    return { future, past, newPairs, oldPairs, newWords, oldWords, size: words.size };
-  }
-
-  function plotMatch(d, index, tau, options) {
-    const { future, past } = plotEvidence(d, index, tau, options);
-    return future - past;
-  }
-
-  // The training script calls these exact feature extractors through Node.
-  function lexicalTokens(d) {
-    return String(d).normalize("NFKC").toLowerCase().replace(/[\uFE0E\uFE0F\u200D]/g, "")
-      .match(/[\p{L}\p{N}_]+|[^\s]/gu) || [];
-  }
-
-  function timelineFeatures(d, index, tau, options) {
-    const lm = spoil(d, index, tau, options);
-    const { future, past, newPairs, oldPairs, newWords, oldWords, size } = plotEvidence(d, index, tau, options);
-    const total = Math.max(1, size);
-    return {
-      contrast: weightedFutureScore(lm),
-      future, past,
-      newPairs: Math.log1p(newPairs), oldPairs: Math.log1p(oldPairs),
-      newWords: newWords / total, oldWords: oldWords / total,
-      known: lm.known,
-    };
-  }
-
-  // Word unigrams and bigrams with sublinear TF-IDF, L2 normalization and
-  // seven timeline features. See model/experiment.py and model/REPORT.md.
-  function transferScore(d, index, tau, model) {
-    if (!index || !(index.numbers.at(-1) > tau)) return 0;
-    const tokens = lexicalTokens(d);
-    const counts = new Map();
-    const count = (key) => {
-      if (Object.hasOwn(model.terms, key)) counts.set(key, (counts.get(key) || 0) + 1);
-    };
-    for (let i = 0; i < tokens.length; i++) {
-      count(tokens[i]);
-      if (i) count(tokens[i - 1] + " " + tokens[i]);
-    }
-    if (!counts.size) return 0;
-    const timeline = timelineFeatures(d, index, tau);
-    if (!timeline.known) return 0;
-    let sum = 0, norm = 0;
-    for (const [term, n] of counts) {
-      const [idf, weight] = model.terms[term];
-      const x = (1 + Math.log(n)) * idf;
-      sum += weight * x;
-      norm += x * x;
-    }
-    let margin = model.bias + sum / Math.sqrt(norm);
-    for (const [name, weight] of Object.entries(model.timeline)) margin += weight * timeline[name];
-    // Suppress already-watched plot most when the summary index covers the passage well.
-    const overlap = [timeline.future + timeline.past, timeline.newPairs + timeline.oldPairs,
-      timeline.newWords + timeline.oldWords];
-    const gate = model.gate.reduce((value, w, i) => value + w * overlap[i], model.gateBias);
-    let timing = model.timingBias;
-    for (const [name, weight] of Object.entries(model.timing)) timing += weight * timeline[name];
-    margin -= Math.log1p(Math.exp(-timing)) / (1 + Math.exp(-gate));
-    return 1 / (1 + Math.exp(-margin));
-  }
-
-  // F_tilde(d, tau) reduces the influence of F when only a few terms in d occur in the summaries.
-  function weightedFutureScore({ score, known }) {
-    return score * known / (known + 4);
+    // For explanations: the new pairs made of the rarest words first ("heisenberg + bathroom" before "goes + room").
+    const newPairs = found.sort((a, b) => b[3] - a[3]).slice(0, 5).map(([a, b, f]) => [a, b, f]);
+    const logOdds = (later, known) => Math.log((later + 0.5) / (known - later + 0.5));
+    return { U: logOdds(later, known), PN: logOdds(laterPairs, knownPairs), words: known, newWords: later, pairs: knownPairs, laterPairs, newPairs };
   }
 
   // Top-k content words of a list of texts, as { word: count }: how fan comments are stored in the catalog.
@@ -430,6 +334,28 @@
     return scoreEvidence(tone, timeline, model);
   }
 
+  // The whole decision for one passage, as the extension makes it (model = spoiler_model.js).
+  //   P(spoiler | s, tau) = sigma(a0 + a1*T(s)) * sigma(bias + sum_k w_k * x_k(s, tau))
+  // where model.future = { bias, F, U, PN } names the "after tau?" features and their weights (version 3);
+  // version-2 models have only c0 + c1*F. index = null for a page of an unknown show: P = sigma(a0 + a1*T).
+  // options.threshold overrides model.threshold (sensitivity presets); options.exclude is passed on (evaluation).
+  function spoilerScore(text, index, tau, model, options = {}) {
+    const sigma = (x) => 1 / (1 + Math.exp(-x));
+    const T = languageScore(text, model.weights);
+    const story = sigma(model.a0 + model.a1 * T);
+    if (!index) return { T, story, p: story, flag: story > (options.threshold ?? model.textOnlyThreshold) };
+    const future = model.future || { bias: model.c0, F: model.c1 };
+    const x = { F: spoil(text, index, tau, options).score };
+    if (future.U !== undefined || future.PN !== undefined) {
+      const n = novelty(text, index, tau, options);
+      Object.assign(x, { U: n.U, PN: n.PN, newPairs: n.newPairs });
+    }
+    let z = future.bias;
+    for (const [k, w] of Object.entries(future)) if (k !== "bias") z += w * (x[k] || 0);
+    const after = sigma(z), p = story * after;
+    return { T, ...x, story, after, p, flag: p > (options.threshold ?? model.threshold) };
+  }
+
   // Area under the ROC curve (Mann-Whitney, ties count half).
   function auc(pos, neg) {
     const all = pos.map((s) => [s, 1]).concat(neg.map((s) => [s, 0])).sort((a, b) => a[0] - b[0]);
@@ -449,7 +375,7 @@
     return episode.summary || "";
   }
 
-  const api = { STOP, DEFAULTS, tokenize, splitSentences, aliasExpander, buildIndex, split, spoil, likelyEpisode, threshold, assess, auc, episodeText, styleTokens, languageScore, spoilerProbability, topTerms, queryOdds, firstMentionRate, plotMatch, weightedFutureScore, languageEvidence, scoreEvidence, scorePassage, lexicalTokens, timelineFeatures };
+  const api = { STOP, DEFAULTS, tokenize, splitSentences, aliasExpander, buildIndex, split, spoil, likelyEpisode, threshold, assess, auc, episodeText, styleTokens, languageScore, spoilerProbability, spoilerScore, topTerms, queryOdds, firstMentionRate, novelty };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SpoilerCore = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

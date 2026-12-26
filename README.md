@@ -74,29 +74,80 @@ npm run demo:report
 ```text
 extension/                     瀏覽器擴充功能，安裝時選取此資料夾
   manifest.json
-  spoiler_core.js              擴充功能與離線評估共用的劇透評分（斷詞、時間線特徵、閘門公式）
-  progress_guard.js            掃描頁面、估計進度、遮蔽內容與顯示通知
-  popup.*                      選擇作品與設定觀看進度
-  background.js                提供集數目錄
-  episode_catalog.json         由 pipeline/ 產生的集數摘要、每季集數與角色暱稱
-  transfer_model.js            已知作品使用的模型權重，由 model/experiment.py 產生
-  spoiler_model.js             未知作品使用的舊版語氣模型（v4-final 產生）
-  model.js                     舊版 IMDb 備援分類器，僅在缺少 spoiler_model.js 時使用
-config/shows.json              作品、角色（訓練／目錄／測試）與釘選的維基百科版本
-sources/                       手動維護的來源：角色暱稱、《六人行》測試標籤
-pipeline/                      資料管線：下載 → 清理 → 建立 data/ → 驗證
-data/                          資料集，每部作品一個資料夾（訓練文件、標籤、詞典、摘要、測試集）
-model/                         模型的數學與訓練：公式報告、特徵、實驗程式與結果
-  v4/                          目前權重的 v4 訓練快照
-tests/                         評分單元測試、管線測試、離線及即時 Reddit 瀏覽器測試
-output/pdf/                    Chrome 實測報告與截圖
-cache/                         （不進 Git）原始下載與中間表格
+  spoiler_core.js     progress-aware scoring, shared with the offline evaluation
+  progress_core.js    which episode to protect from (viewer progress), shared with the tests
+  progress_guard.js   page scanning, masking, alert
+  popup.*             choose a show and set your progress
+  background.js       serves the episode catalog
+  episode_catalog.json  generated: episode text, season lengths, nicknames
+  spoiler_model.js    generated: decision rule weights (research/real/experiment.mjs)
+  model.js            generated: old IMDb classifier, used only if spoiler_model.js is missing
+scripts/              build the generated files
+  fetch_wikipedia_summaries.py   -> sources/wikipedia_episode_summaries.json
+  build_catalog.py               -> extension/episode_catalog.json
+  crawl_reddit.py, arctic_shift.py  -> data/reddit/ (Reddit episode-discussion threads, network)
+  train_classifier.py            -> extension/model.js (needs the IMDb dataset)
+sources/              inputs to the catalog that are kept in git
+  wikipedia_episode_summaries.json   CC BY-SA 4.0, from English Wikipedia
+  aliases.json                       fan nicknames per show
+research/
+  rq1/                RQ1: can conventional classifiers detect implicit spoilers?
+  progress/           progress-aware scoring: method notes, offline evaluation, results
+  real/               real Reddit data: dataset, experiments, the shipped model
+tests/                unit tests (node --test) and an end-to-end browser test (tests/e2e/)
+data/                 raw datasets (not in git; see below)
 ```
 
 ## 資料集
 
-```sh
-python3 pipeline/run.py --offline    # 由 cache/raw 重建 data/ 與集數目錄，並驗證
+1. Open `edge://extensions` (or `chrome://extensions`).
+2. Turn on Developer mode.
+3. Choose **Load unpacked** and select the `extension` folder.
+4. After pulling changes, click the extension's reload icon and refresh open pages. You do not need to remove and re-add it.
+
+## How it works
+
+- **Show and episode detection:** from the page URL, title and main heading (`S2E5`, `Episode 12`, show names and aliases).
+- **Progress:** the scan masks plot after τ, the episode you set in the popup (or with the alert's 「我看過第 X 集」 button). Without a set episode it uses a cautious estimate from the episode pages you stayed on for 20 seconds (20th percentile of a Bayesian estimate, never above the highest such page); with no evidence at all it protects the whole show. See `extension/progress_core.js`. Up to 0.4.0 the scan used the estimate even after you set an episode, which could put τ far past your progress (episode 7 of Breaking Bad → τ = 37; `research/progress/protection.md`).
+- **Decision:** a passage at your progress τ is masked when
+
+  P(spoiler) = σ(a0 + a1·T) × σ(c0 + c1·F + c2·PN) > 0.142   (balanced; strict 0.107, relaxed 0.236)
+
+  - T asks "is it about the story?". It is the mean spoiler weight of the words, learned from 1,674 spoiler-tagged Reddit comments (*revealed*, *died* and *flashback* score high; *beautiful* and *music* score low).
+  - F and PN ask "is that story after τ?". F is the mean log ratio of each word's frequency in summaries of later episodes vs. episodes up to τ. PN is the log-odds that the passage's word pairs are new: pairs that no summary sentence up to τ uses together (*bathroom + grass*, i.e. the Leaves of Grass scene, first appears in episode 54 of Breaking Bad). Fan nicknames are expanded first ("chicken man" → Gus Fring).
+  - Plot you have already watched has a high T but a low F and PN, so it stays visible. Click a masked passage to reveal it; the label says which later episode it seems to come from and which word pair is new.
+  - **遮蔽強度** (sensitivity) in the popup picks the threshold. Measured on shows left out of training: strict masks 67% of spoiler-tagged comments and 41% of already-watched plot sentences, balanced 56% and 33%, relaxed 31% and 16%.
+  - The weights and the way they were fitted are in `research/real/README.md`.
+- **Pages with no known show:** only the first factor, σ(a0 + a1·T) > 0.245.
+
+Automatic scanning runs on IMDb and Reddit. On other sites, open the popup and choose **掃描目前頁面** (scan this page).
+
+## Tests
+
+```
+node --test                                    # unit tests in tests/
+node research/progress/protection.mjs          # which episode the scan protects from, 0.4.0 vs now
+npm install --no-save playwright && npx playwright install chromium
+node tests/e2e/extension.e2e.mjs               # loads extension/ in Chromium and checks the masks on a Reddit-style page
+```
+
+The end-to-end test never contacts Reddit: it answers every `https://www.reddit.com/` request with a fixture page (a Breaking Bad episode-7 thread with a reaction, two comments about episode 7 and three about later episodes). Branded Google Chrome 137+ ignores `--load-extension`; use Playwright's Chromium or Chrome for Testing (`SG_CHROME=/path/to/chrome`).
+
+## Research
+
+- `research/rq1/`: classical classifiers (Naive Bayes, logistic regression, linear SVM) on an implicit-spoiler test set. Run `python3 research/rq1/rq1_evaluation.py`; results go to `research/rq1/rq1_results.md`. IMDb conditions run only when the IMDb data is present.
+- `research/REPORT.md`: short team report on the method, equations and tuning.
+- `research/real/`: the real-data model. Run `python3 scripts/crawl_reddit.py`, `python3 research/real/build_dataset.py`, `node research/real/experiment.mjs`. Results go to `research/real/results.md`; the script also writes `extension/spoiler_model.js`.
+- `research/progress/`: offline evaluation of the progress-aware scorer against the 0.2.0 scorer. Run `node research/progress/evaluate.mjs`; results go to `research/progress/results.md`. The README there explains the method and its changes.
+
+Both need only Python 3.9+ (standard library) and Node 18+.
+
+## Rebuild the generated files
+
+```
+python3 scripts/fetch_wikipedia_summaries.py   # optional: refresh Wikipedia summaries (network)
+python3 scripts/build_catalog.py               # merge Reddit + Wikipedia summaries and nicknames
+python3 scripts/train_classifier.py            # fallback classifier; needs the IMDb dataset
 ```
 
 `data/shows/<作品>/` 採用作業的格式：`training_dataset/` 每個 `.txt` 是一份文件，`training.txt` 每行是類別（1 劇透、0 安全）加文件編號，`dictionary.txt` 是 `t_index term df`，`summaries/` 是各集的維基百科摘要。《六人行》只有 `testing_dataset/` 與 `testing.txt`。欄位說明與筆數見 [data/README.md](data/README.md)，來源與規則見 [pipeline/README.md](pipeline/README.md)。
