@@ -1,0 +1,438 @@
+{
+ "created_at": "2026-12-25T14:25:03+00:00",
+ "config_sha256": "48f3226cb4051fa8d629a08c30ac76061104bcbd6afd3ae60bac99567f4c36d2",
+ "shows": {
+  "attack_on_titan": {
+   "role": "train",
+   "episodes": 94,
+   "documents": 1058,
+   "tagged": 257,
+   "safe": 801,
+   "dictionary_terms": 18663
+  },
+  "demon_slayer_kimetsu_no_yaiba": {
+   "role": "train",
+   "episodes": 63,
+   "documents": 763,
+   "tagged": 190,
+   "safe": 573,
+   "dictionary_terms": 15501
+  },
+  "my_hero_academia": {
+   "role": "train",
+   "episodes": 159,
+   "documents": 2204,
+   "tagged": 545,
+   "safe": 1659,
+   "dictionary_terms": 34990
+  },
+  "breaking_bad": {
+   "role": "catalog",
+   "episodes": 62
+  },
+  "friends": {
+   "role": "test",
+   "episodes": 236,
+   "test": {
+    "safe": 223,
+    "explicit": 38,
+    "implicit": 29,
+    "unclear": 22
+   }
+  }
+ },
+ "report": {
+  "included": {
+   "attack_on_titan": {
+    "role": "train",
+    "expected": 94,
+    "episodes": 94,
+    "complete": true
+   },
+   "demon_slayer_kimetsu_no_yaiba": {
+    "role": "train",
+    "expected": 63,
+    "episodes": 63,
+    "complete": true
+   },
+   "my_hero_academia": {
+    "role": "train",
+    "expected": 159,
+    "episodes": 159,
+    "complete": true
+   },
+   "breaking_bad": {
+    "role": "catalog",
+    "expected": 62,
+    "episodes": 62,
+    "complete": true
+   },
+   "friends": {
+    "role": "test",
+    "expected": 236,
+    "episodes": 236,
+    "complete": true
+   }
+  },
+  "excluded": {},
+  "ignored_rows": {
+   "attack_on_titan": [
+    "Attack on Titan season 1: 13.5 'Since That Day'",
+    "Attack on Titan season 4: SP–1 'The Final Chapters (Part 1)'",
+    "Attack on Titan season 4: SP–2 'The Final Chapters (Part 2)'"
+   ],
+   "my_hero_academia": [
+    "My Hero Academia season 2: 13.5 'Hero Notebook'",
+    "My Hero Academia season 7: 138.5.1 'Izuku Midoriya: Resolve'",
+    "My Hero Academia season 7: 138.5.2 'Toshinori Yagi: Embers'",
+    "My Hero Academia season 7: 138.5.3 'Heroes: Convictions'",
+    "My Hero Academia season 7: 138.5.4 'Tomura Shigaraki: Destruction'"
+   ]
+  },
+  "threads": {
+   "attack_on_titan": {
+    "search": "PullPush (v4 crawl)",
+    "selected": 50,
+    "without_comments": []
+   },
+   "demon_slayer_kimetsu_no_yaiba": {
+    "search": "PullPush (v4 crawl)",
+    "selected": 44,
+    "without_comments": []
+   },
+   "my_hero_academia": {
+    "search": "PullPush (v4 crawl)",
+    "selected": 101,
+    "without_comments": []
+   }
+  }
+ },
+ "stats": {
+  "attack_on_titan": {
+   "comments": 44106,
+   "tagged_spans": 267,
+   "safe_pool": 17126,
+   "safe_kept": 801,
+   "documents": 1058,
+   "tagged": 257,
+   "dropped_repeated": 10
+  },
+  "demon_slayer_kimetsu_no_yaiba": {
+   "comments": 30859,
+   "tagged_spans": 192,
+   "safe_pool": 12429,
+   "safe_kept": 576,
+   "documents": 763,
+   "tagged": 190,
+   "dropped_repeated": 5
+  },
+  "my_hero_academia": {
+   "comments": 70794,
+   "tagged_spans": 553,
+   "safe_pool": 27687,
+   "safe_kept": 1659,
+   "documents": 2204,
+   "tagged": 545,
+   "dropped_repeated": 8
+  }
+ },
+ "hashes": {
+  "data/shows/attack_on_titan": "ecdae65ec029ceb44aef83be3f380a60a3eb52342efd7d8c835c053c464e1a97",
+  "data/shows/demon_slayer_kimetsu_no_yaiba": "3d4bc1a167b2aa53cec347a7102376e3e438f7bc2f8ec69f2ddfaeff4af3c127",
+  "data/shows/my_hero_academia": "3ccbd489495cb2f4bc0bfbfb960a72815caa3d9c3d4f2b961c5a636195083adc",
+  "data/shows/breaking_bad": "ae004388ff13d6e2044586f66b5ca62c6cccfb8df44be3037aceb53f7769ac34",
+  "data/shows/friends": "17bb704b1990e52d2951d1ec2802d6e77fd0d7b975ef9a7cc93f2636f1fd84ef",
+  "extension/episode_catalog.json": "85c825006f3c17530e5fdc3dc15e302bdc8f6e9eae687f2d57964d596c9babce"
+ },
+ "sources": [
+  {
+   "file": "cache/raw/wikipedia/attack_on_titan/1386566055.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Attack on Titan season 1",
+   "revision": 1386566055,
+   "fetched_at": "2026-12-25T06:37:26+00:00",
+   "sha256": "7e0ce3102f570c9e2e05db9d69c2c0b1c5a005fe7fb0845dbc94ff7388f44fa2"
+  },
+  {
+   "file": "cache/raw/wikipedia/attack_on_titan/1386566070.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Attack on Titan season 2",
+   "revision": 1386566070,
+   "fetched_at": "2026-12-25T06:37:30+00:00",
+   "sha256": "0fff37c28963f998bf415fac6f1fe2306323dbf1a78bba7a6c615f0a3c955cc2"
+  },
+  {
+   "file": "cache/raw/wikipedia/attack_on_titan/1386566086.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Attack on Titan season 3",
+   "revision": 1386566086,
+   "fetched_at": "2026-12-25T06:37:33+00:00",
+   "sha256": "d96edfb4745a7ef6592ca3f02969d12e755a77233868006bbde82fe14ad8190e"
+  },
+  {
+   "file": "cache/raw/wikipedia/attack_on_titan/1390534102.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Attack on Titan season 4",
+   "revision": 1390534102,
+   "fetched_at": "2026-12-25T06:37:37+00:00",
+   "sha256": "75fcb31ee1d9a3192a4e29d1b87e5eaf0e3de324db362a03f55b958469a5a5ba"
+  },
+  {
+   "file": "cache/raw/wikipedia/demon_slayer_kimetsu_no_yaiba/1391048677.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Demon Slayer: Kimetsu no Yaiba season 1",
+   "revision": 1391048677,
+   "fetched_at": "2026-12-25T06:37:41+00:00",
+   "sha256": "86d469e7e0852092d90d1d76bc1827c727dd7a862da7ad7dca52f22c07cfb057"
+  },
+  {
+   "file": "cache/raw/wikipedia/demon_slayer_kimetsu_no_yaiba/1389063226.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Demon Slayer: Kimetsu no Yaiba season 2",
+   "revision": 1389063226,
+   "fetched_at": "2026-12-25T06:37:45+00:00",
+   "sha256": "127534773e5e060e9ca376e15a65ba86e39f37c76ce82c1962a0a1a3a86b8519"
+  },
+  {
+   "file": "cache/raw/wikipedia/demon_slayer_kimetsu_no_yaiba/1391185171.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Demon Slayer: Kimetsu no Yaiba season 3",
+   "revision": 1391185171,
+   "fetched_at": "2026-12-25T06:37:48+00:00",
+   "sha256": "8d9f9ab8ac81ef8cd42333f47257948700af9b767da818b3fe14b756d2b0a083"
+  },
+  {
+   "file": "cache/raw/wikipedia/demon_slayer_kimetsu_no_yaiba/1372512950.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Demon Slayer: Kimetsu no Yaiba season 4",
+   "revision": 1372512950,
+   "fetched_at": "2026-12-25T06:37:52+00:00",
+   "sha256": "5ca69b9d58474cf04e8516629e6ed5596fdea12959277e58d35e683dc781bb43"
+  },
+  {
+   "file": "cache/raw/wikipedia/my_hero_academia/1391370596.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "My Hero Academia season 1",
+   "revision": 1391370596,
+   "fetched_at": "2026-12-25T06:38:25+00:00",
+   "sha256": "bc7f82beaa496a431c9f3085d2bb5481fad2cdd6acd498090e07f2a89d896cc0"
+  },
+  {
+   "file": "cache/raw/wikipedia/my_hero_academia/1356127086.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "My Hero Academia season 2",
+   "revision": 1356127086,
+   "fetched_at": "2026-12-25T06:38:29+00:00",
+   "sha256": "ee132d11850fafbd11c8ee7e312fbfb2df94a4a5ede577c360079a89a3547ead"
+  },
+  {
+   "file": "cache/raw/wikipedia/my_hero_academia/1377659755.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "My Hero Academia season 3",
+   "revision": 1377659755,
+   "fetched_at": "2026-12-25T06:38:32+00:00",
+   "sha256": "97cee54d98246858165806d86a1b0b0abc128b411ef043fe5c93b041dabe94f6"
+  },
+  {
+   "file": "cache/raw/wikipedia/my_hero_academia/1373264285.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "My Hero Academia season 4",
+   "revision": 1373264285,
+   "fetched_at": "2026-12-25T06:39:01+00:00",
+   "sha256": "1c58f189089efd9234a60418551adaffe5b068a01da7a926990e8d3876163d2b"
+  },
+  {
+   "file": "cache/raw/wikipedia/my_hero_academia/1379267909.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "My Hero Academia season 5",
+   "revision": 1379267909,
+   "fetched_at": "2026-12-25T06:39:05+00:00",
+   "sha256": "79a98bfb6ad90863647c9455cf387e49bab8194b0edb6a3289bf485d280b1af4"
+  },
+  {
+   "file": "cache/raw/wikipedia/my_hero_academia/1389246962.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "My Hero Academia season 6",
+   "revision": 1389246962,
+   "fetched_at": "2026-12-25T06:39:09+00:00",
+   "sha256": "c2b864e30371e20ad7f5524c2ac70e54f3ac0961bf4ec9ac4766d81dc592e8cd"
+  },
+  {
+   "file": "cache/raw/wikipedia/my_hero_academia/1375804144.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "My Hero Academia season 7",
+   "revision": 1375804144,
+   "fetched_at": "2026-12-25T06:39:12+00:00",
+   "sha256": "77e26daf880e2d326e8313d64571ecefc7efe48fe23dc7ad440942052d6a7220"
+  },
+  {
+   "file": "cache/raw/wikipedia/breaking_bad/1384375453.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Breaking Bad season 1",
+   "revision": 1384375453,
+   "fetched_at": "2026-12-25T06:40:29+00:00",
+   "sha256": "8b3a786327eda23cb4089826b18a5fed10ba0ad49e068b915606fb82180270f1"
+  },
+  {
+   "file": "cache/raw/wikipedia/breaking_bad/1386796319.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Breaking Bad season 2",
+   "revision": 1386796319,
+   "fetched_at": "2026-12-25T06:40:33+00:00",
+   "sha256": "6b4f9093032bc2a126187141ad458b6097449fbb114938b741fe1162036814fa"
+  },
+  {
+   "file": "cache/raw/wikipedia/breaking_bad/1384375958.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Breaking Bad season 3",
+   "revision": 1384375958,
+   "fetched_at": "2026-12-25T06:40:36+00:00",
+   "sha256": "ddfd40eab808156e25c022b386e882a8e45d97f1e2c3670c7cc76567f0a66c3d"
+  },
+  {
+   "file": "cache/raw/wikipedia/breaking_bad/1384375858.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Breaking Bad season 4",
+   "revision": 1384375858,
+   "fetched_at": "2026-12-25T06:40:40+00:00",
+   "sha256": "df02670882029c0cb1193a6cb019fcc042931609b2434723b250e12b9e56a029"
+  },
+  {
+   "file": "cache/raw/wikipedia/breaking_bad/1384376106.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Breaking Bad season 5",
+   "revision": 1384376106,
+   "fetched_at": "2026-12-25T06:41:02+00:00",
+   "sha256": "7fba1ec227a521a303f51b8088ccc74fe2a70a04e9491fce3859d282893dd346"
+  },
+  {
+   "file": "cache/raw/wikipedia/friends/1389147206.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Friends season 1",
+   "revision": 1389147206,
+   "fetched_at": "2026-12-25T06:42:13+00:00",
+   "sha256": "c72764391862f8fdacb4377e8bc0ae3a02f44791bb3e2b57b31ecd586ee023a9"
+  },
+  {
+   "file": "cache/raw/wikipedia/friends/1389040717.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Friends season 2",
+   "revision": 1389040717,
+   "fetched_at": "2026-12-25T06:42:16+00:00",
+   "sha256": "239d0272c7ba6d9bd6dec0413daf11fc9f63965b8fc9cb3b6e440cb4e6ed2956"
+  },
+  {
+   "file": "cache/raw/wikipedia/friends/1389040708.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Friends season 3",
+   "revision": 1389040708,
+   "fetched_at": "2026-12-25T06:42:20+00:00",
+   "sha256": "9a8fbd728b5f46bc43cade6c006212d54ad20442daacd458aa42f70a3bc070cb"
+  },
+  {
+   "file": "cache/raw/wikipedia/friends/1391600848.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Friends season 4",
+   "revision": 1391600848,
+   "fetched_at": "2026-12-25T06:42:25+00:00",
+   "sha256": "29f44d86de74d297ef91c776b80b14369b779a6b7d15109bb592105ca965f98c"
+  },
+  {
+   "file": "cache/raw/wikipedia/friends/1389040692.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Friends season 5",
+   "revision": 1389040692,
+   "fetched_at": "2026-12-25T06:42:28+00:00",
+   "sha256": "f3477d03f225e69bac7346ca92003bbe096ae34ffe2bbdeded7b57e2ef81bd0b"
+  },
+  {
+   "file": "cache/raw/wikipedia/friends/1389324598.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Friends season 6",
+   "revision": 1389324598,
+   "fetched_at": "2026-12-25T06:42:32+00:00",
+   "sha256": "7cd4996f41a5ce803d53170be125a3c284b24205a69ca40ab8d731e354757145"
+  },
+  {
+   "file": "cache/raw/wikipedia/friends/1389328974.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Friends season 7",
+   "revision": 1389328974,
+   "fetched_at": "2026-12-25T06:42:36+00:00",
+   "sha256": "4823478801bbbf6ade8d3f76c9a9a10a0eb832fd39fec2e93c2e8ecfce973077"
+  },
+  {
+   "file": "cache/raw/wikipedia/friends/1392256634.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Friends season 8",
+   "revision": 1392256634,
+   "fetched_at": "2026-12-25T06:43:02+00:00",
+   "sha256": "f031667ab1ef4f1811d1d5498292a4d1a89fb92aa6d10bb75157ca759f600b9e"
+  },
+  {
+   "file": "cache/raw/wikipedia/friends/1389040650.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Friends season 9",
+   "revision": 1389040650,
+   "fetched_at": "2026-12-25T06:43:05+00:00",
+   "sha256": "6ba8d86bbace2ad00059d733d0ba448b31446094135fa1be01b15f7b68f6a585"
+  },
+  {
+   "file": "cache/raw/wikipedia/friends/1392260533.json",
+   "origin": "English Wikipedia (MediaWiki API action=parse)",
+   "title": "Friends season 10",
+   "revision": 1392260533,
+   "fetched_at": "2026-12-25T06:43:09+00:00",
+   "sha256": "a598ad8d6baea9715efc9fccd8b3ada73c5d1a0217edeeebd8b5d09ca60e8cf3"
+  },
+  {
+   "file": "cache/raw/reddit/comments/attack_on_titan.jsonl",
+   "origin": "Arctic Shift comments/tree (v4 crawl, fields: id, link_id, parent_id, author, body, score, created_utc)",
+   "sha256": "251358f03ab71c933010e3fb09350f580c7c96203fd3d37fdf8890a756fcb175",
+   "seeded_from": "data/reddit/comments/attack_on_titan.jsonl",
+   "fetched_at": "2026-12-14T04:58:06+00:00"
+  },
+  {
+   "file": "cache/raw/reddit/comments/demon_slayer_kimetsu_no_yaiba.jsonl",
+   "origin": "Arctic Shift comments/tree (v4 crawl, fields: id, link_id, parent_id, author, body, score, created_utc)",
+   "sha256": "6ad31b6c568daea88153c773c95a672b2d10de331fb63342fb1e94523608e47f",
+   "seeded_from": "data/reddit/comments/demon_slayer_kimetsu_no_yaiba.jsonl",
+   "fetched_at": "2026-12-14T05:00:50+00:00"
+  },
+  {
+   "file": "cache/raw/reddit/comments/my_hero_academia.jsonl",
+   "origin": "Arctic Shift comments/tree (v4 crawl, fields: id, link_id, parent_id, author, body, score, created_utc)",
+   "sha256": "79cfe3c4af8565c119d76cadbaf164ee7311545d9ab13c26875867d39530fcb2",
+   "seeded_from": "data/reddit/comments/my_hero_academia.jsonl",
+   "fetched_at": "2026-12-14T05:11:55+00:00"
+  },
+  {
+   "file": "cache/raw/reddit/friends/1ec0mbi.json",
+   "origin": "Arctic Shift comments/tree (v4 fetch_friends.py, id -> body only)",
+   "sha256": "9b2931170766d83d0fa64e74a999ecd0f18db8ea1a136d5b9a499237cb48fbdb",
+   "seeded_from": "data/friends/1ec0mbi.json",
+   "fetched_at": "2026-12-19T02:30:44+00:00"
+  },
+  {
+   "file": "cache/raw/reddit/friends/14gpgny.json",
+   "origin": "Arctic Shift comments/tree (v4 fetch_friends.py, id -> body only)",
+   "sha256": "0b1dfff959c657f1879caa8a73b211c51fdf415dd7ba813d8670b80ba67ea8c8",
+   "seeded_from": "data/friends/14gpgny.json",
+   "fetched_at": "2026-12-19T02:30:58+00:00"
+  },
+  {
+   "file": "cache/raw/reddit/friends/1l8l3sp.json",
+   "origin": "Arctic Shift comments/tree (v4 fetch_friends.py, id -> body only)",
+   "sha256": "07002d748c472bd02f94ba8e9d83f1813f20c99cf225e5abe9ea990f582cb06e",
+   "seeded_from": "data/friends/1l8l3sp.json",
+   "fetched_at": "2026-12-19T02:31:01+00:00"
+  },
+  {
+   "file": "cache/raw/reddit/friends/o5ibyt.json",
+   "origin": "Arctic Shift comments/tree (v4 fetch_friends.py, id -> body only)",
+   "sha256": "097a1d7683e0269d5b2d0ffa41337139a13d05467b21014a93468063cf9c173c",
+   "seeded_from": "data/friends/o5ibyt.json",
+   "fetched_at": "2026-12-19T02:31:15+00:00"
+  }
+ ]
+}

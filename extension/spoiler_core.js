@@ -1,22 +1,22 @@
 // SpoilerCore: progress-aware spoiler scoring shared by the extension and the offline evaluation.
 //
 // For a viewer whose last watched episode is tau, two unigram language models are built from
-// episode summaries: theta_past (episodes <= tau) and theta_future (episodes > tau).
+// episode summaries: M_<=tau (episodes <= tau) and M_>tau (episodes > tau).
 //
-//   Spoil(s | tau) = mean over words w of s seen in the show's summaries of  log P(w | theta_future) / P(w | theta_past)
-//   P(w | theta_D) = ( c(w, D) + alpha ) / ( |D| + alpha * |V| )        additive smoothing, alpha = 0.5
+//   F(d, tau) = mean over known terms t in d of log P(t | M_>tau) / P(t | M_<=tau)
+//   P(t | M_D) = (tf(t, D) + lambda) / (L_D + lambda * |V|), lambda = 0.5
 //
 // Words that never occur in the summaries carry no evidence about past vs future and are left out of the mean.
-// Additive smoothing is used rather than Dirichlet smoothing toward the whole-show distribution: that
-// background includes the future episodes, so it leaks future words into theta_past and blurs the contrast
-// (see research/progress/results.md for the comparison).
+// Additive smoothing avoids the whole-show background distribution used in the original Dirichlet model,
+// which places some of the future vocabulary into M_<=tau and blurs the contrast
+// (comparison: research/progress/results.md at tag v4-final).
 //
 // Before scoring, fan nicknames are expanded to canonical names ("chicken man" -> "chicken man gus fring")
 // so indirect references share vocabulary with the summaries.
 //
-// The decision threshold depends on tau: it is the q-quantile of scores of summary sentences from
-// episodes the viewer has already seen (each scored with its own episode held out). That bounds the
-// false-positive rate on known-safe text at about 1 - q, whatever the viewer's progress.
+// v4 keeps the two sentence matches separate and uses a learned gate to discount watched plot.
+// The earlier v3 model uses G(d, tau), the difference between the best future and past sentence matches.
+// The older, untrained fallback uses a quantile of scores from episodes the viewer has already seen.
 //
 // Works as a browser global (globalThis.SpoilerCore) and as a CommonJS module in Node.
 (function (root) {
@@ -28,6 +28,9 @@
     "yours yourself s t d ll m re ve episode season show").split(" "));
 
   const DEFAULTS = { alpha: 0.5, quantile: 0.9, minTokens: 4, calibrationSentences: 1500 };
+  const sentenceSegmenter = typeof Intl !== "undefined" && Intl.Segmenter
+    ? new Intl.Segmenter("en", { granularity: "sentence" })
+    : null;
 
   function tokenize(text) {
     const words = String(text || "").toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}]+(?:'[\p{L}]+)?/gu) || [];
@@ -36,8 +39,8 @@
 
   function splitSentences(text, minLength = 20) {
     const value = String(text || "");
-    const parts = typeof Intl !== "undefined" && Intl.Segmenter
-      ? [...new Intl.Segmenter("en", { granularity: "sentence" }).segment(value)].map((s) => s.segment)
+    const parts = sentenceSegmenter
+      ? Array.from(sentenceSegmenter.segment(value), (s) => s.segment)
       : value.split(/(?<=[.!?])\s+/);
     return parts.map((s) => s.trim()).filter((s) => s.length >= minLength);
   }
@@ -283,30 +286,52 @@
   }
 
   // ---------------------------------------------------------------- spoiler language (show-independent)
-  // T(s) = mean over words w of s (stop words kept) of log P(w | spoiler) / P(w | safe).
-  // The weights are Naive Bayes log-ratios learned from Reddit spoiler tags (research/real/experiment.mjs).
+  // T(d) = mean over known terms t in d (stop words kept) of log P(t | c) / P(t | c_bar).
+  // The weights are Naive Bayes log-ratios learned from Reddit spoiler tags (research/real/experiment.mjs at tag v4-final).
   // Unigrams: adding bigrams did not help in leave-one-show-out tests and doubles the model size.
   function styleTokens(text) {
     return String(text || "").toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}']+/gu) || [];
   }
 
-  function languageScore(text, weights) {
-    let s = 0, n = 0;
-    for (const t of styleTokens(text)) {
-      const v = weights[t];
-      if (v !== undefined) { s += v; n++; }
+  function languageEvidence(d, weights) {
+    let sum = 0;
+    let known = 0;
+    for (const t of styleTokens(d)) {
+      if (!Object.hasOwn(weights, t)) continue;
+      sum += weights[t];
+      known++;
     }
-    return n ? s / n : 0;
+    return { score: known ? sum / known : 0, known };
   }
 
-  // Final decision (weights in spoiler_model.js, fitted by research/real/experiment.mjs), F = spoil(...).score:
-  // P(spoiler | s, tau) = P(about the story | s) * P(after tau | s, story)
-  //                     = sigma(a0 + a1*T(s)) * sigma(c0 + c1*F(s, tau))
+  function languageScore(d, weights) {
+    return languageEvidence(d, weights).score;
+  }
+
+  // P(c | d, tau) = sigma(a0 + a1*T(d)) * sigma(b0 + b1*F_tilde(d, tau) + b2*G(d, tau)).
   // The first factor alone (F = null) is the rule for pages of an unknown show.
-  function spoilerProbability(T, F, model) {
+  function spoilerProbability(T, F, model, G = 0) {
     const sigma = (x) => 1 / (1 + Math.exp(-x));
-    const story = sigma(model.a0 + model.a1 * T);
-    return F === null ? story : story * sigma(model.c0 + model.c1 * F);
+    const p = sigma(model.a0 + model.a1 * T);
+    return F === null ? p : p * sigma((model.b0 ?? model.c0) + (model.b1 ?? model.c1) * F + (model.b2 ?? 0) * G);
+  }
+
+  // Both training and scanning use this guard. Score zero denotes an abstention.
+  function scoreEvidence(tone, timeline, model) {
+    if (!tone.known || timeline?.known === 0) return 0;
+    if (timeline === null) return spoilerProbability(tone.score, null, model);
+    const F = model.version >= 3 ? weightedFutureScore(timeline) : timeline.score;
+    return spoilerProbability(tone.score, F, model, timeline.match);
+  }
+
+  function scorePassage(d, index, tau, model) {
+    if (model.version === 4) return transferScore(d, index, tau, model);
+    if (index && !(index.numbers.at(-1) > tau)) return 0;
+    const tone = languageEvidence(d, model.weights);
+    if (!tone.known || !index) return scoreEvidence(tone, null, model);
+    const timeline = spoil(d, index, tau);
+    if (timeline.known && model.b2) timeline.match = plotMatch(d, index, tau);
+    return scoreEvidence(tone, timeline, model);
   }
 
   // The whole decision for one passage, as the extension makes it (model = spoiler_model.js).

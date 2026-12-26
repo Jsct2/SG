@@ -1,6 +1,15 @@
-data/
+# data/ holds only the final dataset (data/README.md). Downloads, intermediate tables and model
+# outputs stay local: cache/ has raw Reddit threads.
+/data/*
+!/data/shows/
+!/data/MANIFEST.json
+!/data/README.md
+/cache/
+/model/output/
 __pycache__/
 *.py[cod]
 .venv/
 node_modules/
+playwright-report/
+test-results/
 .DS_Store

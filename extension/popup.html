@@ -15,13 +15,12 @@
       <label for="show">作品</label>
       <select id="show"><option value="">載入作品資料中…</option></select>
       <section class="progress-card">
-        <div class="progress-head">
-          <label for="progress">我看到第幾集？</label>
-          <strong id="progress-value">尚未設定</strong>
+        <div class="progress-fields">
+          <label>最後看完的季<select id="season" disabled></select></label>
+          <label>最後看完的集<select id="episode" disabled></select></label>
         </div>
-        <input id="progress" type="range" min="0" max="0" value="0" disabled>
-        <p id="estimate">擴充功能會參考作品資料和瀏覽線索估計進度，並優先保護後續集數。</p>
-        <button id="save-progress" type="button" disabled>更新觀看進度</button>
+        <button id="save-progress" type="button" disabled>儲存進度</button>
+        <button id="ignore-spoilers" class="secondary" type="button" disabled>我不介意劇透</button>
         <button id="mark-current" class="secondary" type="button" hidden>我看過目前這集</button>
       </section>
       <label for="sensitivity">遮蔽強度</label>

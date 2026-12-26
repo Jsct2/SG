@@ -1,0 +1,95 @@
+episode	season	episode_in_season	revision_id	title
+1	1	1	1386566055	To You, in 2000 Years: The Fall of Shiganshina, Part 1
+2	1	2	1386566055	That Day: The Fall of Shiganshina, Part 2
+3	1	3	1386566055	A Dim Light Amid Despair: Humanity's Comeback, Part 1
+4	1	4	1386566055	The Night of the Closing Ceremony: Humanity's Comeback, Part 2
+5	1	5	1386566055	First Battle: The Struggle for Trost, Part 1
+6	1	6	1386566055	The World the Girl Saw: The Struggle for Trost, Part 2
+7	1	7	1386566055	Small Blade: The Struggle for Trost, Part 3
+8	1	8	1386566055	I Can Hear His Heartbeat: The Struggle for Trost, Part 4
+9	1	9	1386566055	Whereabouts of His Left Arm: The Struggle for Trost, Part 5
+10	1	10	1386566055	Response: The Struggle for Trost, Part 6
+11	1	11	1386566055	Idol: The Struggle for Trost, Part 7
+12	1	12	1386566055	Wound: The Struggle for Trost, Part 8
+13	1	13	1386566055	Primal Desire: The Struggle for Trost, Part 9
+14	1	14	1386566055	Can't Look into His Eyes Yet: Eve of the Counterattack, Part 1
+15	1	15	1386566055	Special Operations Squad: Eve of the Counterattack, Part 2
+16	1	16	1386566055	What Needs to Be Done Now: Eve of the Counterattack, Part 3
+17	1	17	1386566055	Female Titan: The 57th Exterior Scouting Mission, Part 1
+18	1	18	1386566055	Forest of Giant Trees: The 57th Exterior Scouting Mission, Part 2
+19	1	19	1386566055	Bite: The 57th Exterior Scouting Mission, Part 3
+20	1	20	1386566055	Erwin Smith: The 57th Exterior Scouting Mission, Part 4
+21	1	21	1386566055	Crushing Blow: The 57th Exterior Scouting Mission, Part 5
+22	1	22	1386566055	The Defeated: The 57th Exterior Scouting Mission, Part 6
+23	1	23	1386566055	Smile: Assault on Stohess, Part 1
+24	1	24	1386566055	Mercy: Assault on Stohess, Part 2
+25	1	25	1386566055	Wall: Assault on Stohess, Part 3
+26	2	1	1386566070	Beast Titan
+27	2	2	1386566070	I'm Home
+28	2	3	1386566070	Southwestward
+29	2	4	1386566070	Soldier
+30	2	5	1386566070	Historia
+31	2	6	1386566070	Warrior
+32	2	7	1386566070	Close Combat
+33	2	8	1386566070	The Hunters
+34	2	9	1386566070	Opening
+35	2	10	1386566070	Children
+36	2	11	1386566070	Charge
+37	2	12	1386566070	Scream
+38	3	1	1386566086	Smoke Signal
+39	3	2	1386566086	Pain
+40	3	3	1386566086	Old Story
+41	3	4	1386566086	Trust
+42	3	5	1386566086	Reply
+43	3	6	1386566086	Sin
+44	3	7	1386566086	Wish
+45	3	8	1386566086	Outside the Walls of Orvud District
+46	3	9	1386566086	Ruler of the Walls
+47	3	10	1386566086	Friends
+48	3	11	1386566086	Bystander
+49	3	12	1386566086	Night of the Battle to Retake the Wall
+50	3	13	1386566086	The Town Where Everything Began
+51	3	14	1386566086	Thunder Spears
+52	3	15	1386566086	Descent
+53	3	16	1386566086	Perfect Game
+54	3	17	1386566086	Hero
+55	3	18	1386566086	Midnight Sun
+56	3	19	1386566086	The Basement
+57	3	20	1386566086	That Day
+58	3	21	1386566086	Attack Titan
+59	3	22	1386566086	The Other Side of the Wall
+60	4	1	1390534102	The Other Side of the Sea
+61	4	2	1390534102	Midnight Train
+62	4	3	1390534102	The Door of Hope
+63	4	4	1390534102	From One Hand to Another
+64	4	5	1390534102	Declaration of War
+65	4	6	1390534102	The War Hammer Titan
+66	4	7	1390534102	Assault
+67	4	8	1390534102	Assassin's Bullet
+68	4	9	1390534102	Brave Volunteers
+69	4	10	1390534102	A Sound Argument
+70	4	11	1390534102	Deceiver
+71	4	12	1390534102	Guides
+72	4	13	1390534102	Children of the Forest
+73	4	14	1390534102	Savagery
+74	4	15	1390534102	Sole Salvation
+75	4	16	1390534102	Above and Below
+76	4	17	1390534102	Judgment
+77	4	18	1390534102	Sneak Attack
+78	4	19	1390534102	Two Brothers
+79	4	20	1390534102	Memories of the Future
+80	4	21	1390534102	From You, 2,000 Years Ago
+81	4	22	1390534102	Thaw
+82	4	23	1390534102	Sunset
+83	4	24	1390534102	Pride
+84	4	25	1390534102	Night of the End
+85	4	26	1390534102	Traitor
+86	4	27	1390534102	Retrospective
+87	4	28	1390534102	The Dawn of Humanity
+88	4	29	1390534102	The Rumbling
+89	4	30	1390534102	The Wings of Freedom
+90	4	31	1390534102	In the Depths of Despair
+91	4	32	1390534102	The Battle of Heaven and Earth
+92	4	33	1390534102	Dedicate Your Heart
+93	4	34	1390534102	A Long Dream
+94	4	35	1390534102	Toward the Tree on That Hill

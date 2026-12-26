@@ -8,7 +8,9 @@
   let catalog = null;
   const indexCache = new Map();
   let lastResults = [];
-  let activeContext = null;
+  const revealed = new WeakMap();
+  let manualContext;
+  let timer;
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message?.type === "SG_GET_CONTEXT") {
@@ -16,10 +18,11 @@
       return true;
     }
     if (message?.type === "SG_SET_PROGRESS") {
-      setProgress(message.showId, Number(message.episode) || 0, Boolean(message.replace)).then(sendResponse);
+      chrome.runtime.sendMessage({ ...message, type: "SG_SAVE_PROGRESS" }).then(sendResponse).catch(() => sendResponse({ ok: false }));
       return true;
     }
     if (message?.type === "SG_SCAN") {
+      if (message.showId) manualContext = { showId: message.showId, url: location.href };
       scanNow().then(sendResponse).catch(() => sendResponse({ count: 0, error: "scan-failed" }));
       return true;
     }
@@ -41,7 +44,7 @@
 
   async function getContext() {
     const data = await getCatalog();
-    const saved = await chrome.storage.local.get({ activeShow: "", progressByShow: {} });
+    const { progressByShow } = await chrome.storage.local.get({ progressByShow: {} });
     const pageText = normalize([location.href, document.title, document.querySelector("h1")?.innerText || ""].join(" "));
     const showId = findShow(pageText, data.shows) || ((saved.activeShow && data.shows[saved.activeShow]) ? saved.activeShow : "");
     if (!showId) return { showId: "", showTitle: "", episode: 0, estimate: 0, safeProgress: 0, basis: "none", confidence: 0, known: false };
@@ -62,9 +65,6 @@
       confidence: guard.basis === "confirmed" ? 1 : Progress.estimateProgress(show, state).confidence,
       known: Boolean(state.confirmed || (state.events || []).length)
     };
-    activeContext = context;
-    if (showId !== saved.activeShow) chrome.storage.local.set({ activeShow: showId });
-    return context;
   }
 
   function findShow(pageText, shows) {
@@ -73,7 +73,13 @@
     for (const [id, show] of Object.entries(shows)) {
       for (const alias of [id.replaceAll("_", " "), show.title, ...(show.aliases || [])]) {
         const term = normalize(alias);
-        if (term && pageText.includes(term) && term.length > bestLength) {
+        // "friends" in ordinary prose is common. Require a show title, episode,
+        // dedicated community or an unambiguous alias before activating protection.
+        if (id === "friends" && term === "friends" &&
+            !/^friends(?:$|\s*[(|:\-–—]|\s+(?:s\d|season|episode|tv series))/i.test(document.title.trim()) &&
+            normalize(document.querySelector("h1")?.innerText) !== "friends" &&
+            !/^\/r\/friends\//i.test(location.pathname)) continue;
+        if (term && (" " + pageText + " ").includes(" " + term + " ") && term.length > bestLength) {
           best = id;
           bestLength = term.length;
         }
@@ -82,14 +88,17 @@
     return best;
   }
 
-  function findEpisode(showId, pageText, show) {
+  function findEpisode(show) {
     const raw = [location.pathname, document.title, document.querySelector("h1")?.innerText || ""].join(" ");
     let match = raw.match(/\bs(?:eason)?\s*(\d{1,2})\s*[-:]?\s*e(?:pisode)?\s*(\d{1,2})\b/i);
     if (match) {
       const season = Number(match[1]);
       const within = Number(match[2]);
       const lengths = show.seasons;   // episodes per season, from the catalog
-      if (lengths?.length) return Math.min(show.episodes.at(-1)?.number || 0, lengths.slice(0, season - 1).reduce((a, b) => a + b, 0) + within);
+      if (lengths?.length) {
+        if (!lengths[season - 1] || within < 1 || within > lengths[season - 1]) return 0;
+        return lengths.slice(0, season - 1).reduce((a, b) => a + b, 0) + within;
+      }
       return within;
     }
     match = raw.match(/\b(?:episode|ep\.?)\s*#?\s*(\d{1,3})\b/i);
@@ -155,10 +164,19 @@
       return r.flag ? { episode: 0, score: r.p } : null;
     }
     if (globalThis.SG_MODEL) {
-      const probability = predict(text, globalThis.SG_MODEL);
+      const probability = predict(d, globalThis.SG_MODEL);
       return probability >= globalThis.SG_MODEL.threshold ? { episode: 0, score: probability } : null;
     }
     return null;
+  }
+
+  // Keep a caption and its media under the same click-to-reveal mask. Avoid
+  // promoting a comment to a whole discussion or hiding a long article.
+  function mediaBlock(element) {
+    const block = element.closest('[slot="comment"], shreddit-post, article, [role="article"], figure');
+    if (!block || block.querySelector("shreddit-comment, article, [role='article']")) return null;
+    if (block.querySelectorAll("p").length > 1 && !block.matches('shreddit-post, [slot="comment"]')) return null;
+    return block.querySelector("img, picture, video") ? block : null;
   }
 
   function collectCandidates(root, candidates) {
@@ -172,22 +190,45 @@
     });
     while (walker.nextNode()) {
       const element = walker.currentNode.parentElement;
-      const block = element.closest("article, li, blockquote, [role='article'], [role='listitem'], [data-testid*='comment'], [data-testid*='review'], [class*='comment'], [class*='review'], shreddit-comment, p, .message") || element;
-      if (block !== root && block !== document.body) candidates.add(block);
+      const comment = element.closest("shreddit-comment");
+      if (comment) {
+        // Reddit places usernames and action controls alongside the comment's text slot.
+        const body = element.closest('[slot="comment"]');
+        if (body && comment.contains(body)) candidates.add(body);
+        continue;
+      }
+      const block = element.closest("article, li, blockquote, [role='article'], [role='listitem'], [data-testid*='comment'], [data-testid*='review'], [class*='comment'], [class*='review'], p, .message") || element;
+      if (block !== root && block !== document.body) candidates.add(mediaBlock(element) || block);
+    }
+    // Text walking alone never visits a post consisting only of an image.
+    for (const image of root.querySelectorAll("img[alt]")) {
+      if (image.closest("[data-sg-ui], button, [contenteditable='true']")) continue;
+      const block = mediaBlock(image);
+      if (block) candidates.add(block);
     }
     for (const element of root.querySelectorAll("*")) if (element.shadowRoot) collectCandidates(element.shadowRoot, candidates);
+  }
+
+  function passages(node) {
+    const text = String(node.innerText || node.textContent || "").trim();
+    const descriptions = Array.from(node.querySelectorAll("img[alt]"), (img) => img.alt.trim());
+    return [text, ...new Set(descriptions.filter(Boolean))];
   }
 
   async function scanNow() {
     const data = await getCatalog();
     const context = await getContext();
     const show = data.shows[context.showId];
-    document.querySelectorAll("[" + MARK + "]").forEach((node) => {
+    for (const node of lastResults) {
       node.classList.remove("sg-spoiler", "sg-revealed");
       node.removeAttribute(MARK);
       node.removeAttribute("data-sg-reason");
       node.removeAttribute("data-sg-episode");
-    });
+      delete node.dataset.sgShow;
+    }
+    lastResults = [];
+    updateProgressPrompt(context, show);
+    if (context.mode === "ignore") return { count: 0, ...context };
     const candidates = new Set();
     if (document.body) collectCandidates(document.body, candidates);
     const hits = [];
@@ -200,18 +241,22 @@
       const result = judge(text, context.showId, show, progress, sensitivity);
       if (!result) continue;
       node.setAttribute(MARK, "true");
+      node.dataset.sgShow = context.showId;
       node.setAttribute("data-sg-episode", String(result.episode));
       // Explain with the word pair the story only joins later, when there is one ("heisenberg + bathroom 第 54 集").
       const pair = result.newPairs?.[0];
       node.setAttribute("data-sg-reason", show
         ? "可能涉及 " + context.showTitle + " 第 " + result.episode + " 集以後的劇情" + (pair ? "（「" + pair[0] + " + " + pair[1] + "」第 " + pair[2] + " 集才一起出現）" : "")
         : "模型判定可能含劇透");
+      addStyles(node.getRootNode());
       node.classList.add("sg-spoiler");
-      hits.push({ node, episode: result.episode, score: result.score });
+      const previous = revealed.get(node);
+      if (previous?.showId === context.showId && previous.text === JSON.stringify(parts)) node.classList.add("sg-revealed");
+      else revealed.delete(node);
+      hits.push(node);
     }
     lastResults = hits;
-    if (hits.length) showAlert(hits, context);
-    return { count: hits.length, showId: context.showId, estimate: context.estimate, safeProgress: context.safeProgress };
+    return { count: hits.length, ...context };
   }
 
   function predict(text, model) {
@@ -239,12 +284,16 @@
     return 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, score))));
   }
 
-  function showAlert(hits, context) {
-    let host = document.querySelector("#sg-progress-alert");
-    if (host) host.remove();
-    host = document.createElement("div");
-    host.id = "sg-progress-alert";
+  function updateProgressPrompt(context, show) {
+    const existing = document.querySelector("#sg-progress-prompt");
+    if (show && !context.mode && existing?.dataset.showId === context.showId) return;
+    existing?.remove();
+    if (!show || context.mode) return;
+
+    const host = document.createElement("div");
+    host.id = "sg-progress-prompt";
     host.dataset.sgUi = "true";
+    host.dataset.showId = context.showId;
     const shadow = host.attachShadow({ mode: "open" });
     const episode = Math.max(0, ...hits.map((hit) => hit.episode));
     shadow.innerHTML = [
@@ -268,47 +317,87 @@
       host.remove();
       scanNow();
     });
-    shadow.querySelector(".close").addEventListener("click", () => host.remove());
+    buttons[1].addEventListener("click", () => save(true));
     document.documentElement.append(host);
   }
 
-  function addStyles() {
-    if (document.querySelector("#sg-progress-style")) return;
+  function addStyles(root = document) {
+    if (root.querySelector("#sg-progress-style")) return;
     const style = document.createElement("style");
     style.id = "sg-progress-style";
-    style.textContent = "[" + MARK + "].sg-spoiler:not(.sg-revealed){position:relative!important;color:transparent!important;text-shadow:0 0 9px rgba(20,27,23,.9)!important;background:#29342e!important;border-radius:5px!important;cursor:pointer!important;user-select:none!important}[" + MARK + "].sg-spoiler:not(.sg-revealed)::after{content:'可能的劇透 · 點擊顯示';position:absolute;inset:0;display:grid;place-items:center;color:white;text-shadow:none;font:12px/1.2 sans-serif;white-space:nowrap;overflow:hidden;border-radius:inherit}[" + MARK + "].sg-revealed{outline:2px solid #739b82!important}[" + MARK + "].sg-revealed::before{content:'SpoilerGuard · ' attr(data-sg-reason);display:block;color:#315c43;font:11px/1.4 sans-serif}";
-    document.documentElement.append(style);
+    const mask = `[${MARK}].sg-spoiler:not(.sg-revealed)`;
+    style.textContent = `
+      ${mask} {
+        position: relative !important;
+        isolation: isolate !important;
+        overflow: clip !important;
+        color: transparent !important;
+        background: #29342e !important;
+        border-radius: 5px !important;
+        cursor: pointer !important;
+        user-select: none !important;
+      }
+      ${mask} :is(img, picture, video, canvas, iframe) {
+        opacity: 0 !important;
+      }
+      ${mask}::after {
+        content: "可能的劇透 · 點擊顯示";
+        position: absolute !important;
+        inset: 0 !important;
+        z-index: 2147483647 !important;
+        display: grid;
+        place-items: center;
+        background: #29342e !important;
+        color: white !important;
+        font: 12px/1.2 sans-serif;
+        border-radius: inherit;
+      }
+      [${MARK}].sg-revealed { outline: 2px solid #739b82 !important; }
+      [${MARK}].sg-revealed::before {
+        content: "SpoilerGuard · " attr(data-sg-reason);
+        display: block;
+        color: #315c43;
+        font: 11px/1.4 sans-serif;
+      }
+    `;
+    (root === document ? document.documentElement : root).append(style);
   }
 
   document.addEventListener("click", (event) => {
-    const target = event.target?.closest?.("[" + MARK + "]");
-    if (target) target.classList.toggle("sg-revealed");
-  });
-
-  async function start() {
-    addStyles();
-    const context = await getContext().catch(() => null);
-    if (!context) return;
-    if (context.showId && context.episode) {
-      setTimeout(async () => {
-        const stillOnPage = location.href === context.url;
-        if (!stillOnPage) return;
-        await recordBrowsing(context);
-        scanNow();
-      }, 20000);
+    const target = event.composedPath().find((node) => node instanceof Element && node.hasAttribute(MARK));
+    if (!target) return;
+    if (!target.classList.contains("sg-revealed")) {
+      event.preventDefault();
+      event.stopPropagation();
     }
-    await scanNow();
-    let timer;
-    const observer = new MutationObserver((records) => {
-      const changed = records.some((record) => record.type === "characterData" || [...record.addedNodes].some((node) =>
-        node.nodeType === Node.TEXT_NODE || (node.nodeType === Node.ELEMENT_NODE && !node.closest("[data-sg-ui]") && node.tagName !== "STYLE")
-      ));
-      if (!changed) return;
-      clearTimeout(timer);
-      timer = setTimeout(scanNow, 800);
-    });
-    if (document.body) observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    if (target.classList.toggle("sg-revealed")) {
+      revealed.set(target, { showId: target.dataset.sgShow, text: JSON.stringify(passages(target)) });
+    } else {
+      revealed.delete(target);
+    }
+  }, true);
+
+  function scheduleScan(delay = 0) {
+    clearTimeout(timer);
+    timer = setTimeout(() => scanNow().catch(() => {}), delay);
   }
 
-  chrome.storage.local.get({ activeShow: "", progressByShow: {} }, () => start());
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.progressByShow) scheduleScan();
+  });
+
+  function start() {
+    addStyles();
+    const observer = new MutationObserver((records) => {
+      const changed = records.some((record) => record.type === "attributes" || record.type === "characterData" || [...record.addedNodes].some((node) =>
+        node.nodeType === Node.TEXT_NODE || (node.nodeType === Node.ELEMENT_NODE && !node.closest("[data-sg-ui]") && node.tagName !== "STYLE")
+      ));
+      if (changed) scheduleScan(800);
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributeFilter: ["alt"] });
+    scheduleScan();
+  }
+
+  if (document.body) start();
+  else document.addEventListener("DOMContentLoaded", start, { once: true });
 })();

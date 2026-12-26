@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Captain Mira discussion</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.6 system-ui, sans-serif;
+      color: #172c2a;
+      background: #f4f7f3;
+    }
+    body { max-width: 740px; margin: 0 auto; padding: 32px 24px; }
+    .overview { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(1.65rem, 5vw, 2.5rem); line-height: 1.15; letter-spacing: -.035em; }
+    h2 { font-size: .98rem; }
+    .project { margin-bottom: 4px; font-size: .85rem; color: #435950; }
+    .cutoff { white-space: nowrap; font-weight: 700; color: #214a43; }
+    .cutoff::after { content: attr(data-cutoff); }
+    main { display: grid; gap: 12px; margin-top: 24px; }
+    .post { padding: 14px 18px; border: 1px solid #cbd8cd; border-radius: 10px; background: #fff; }
+    .post p { margin: 6px -4px 0; padding: 7px 4px; }
+    .detail { color: #435950; font-size: .85rem; font-weight: normal; }
+  </style>
+</head>
+<body>
+  <header class="overview" data-sg-ui="demo">
+    <div>
+      <p class="project">SpoilerGuard browser demo</p>
+      <h1>Captain Mira discussion</h1>
+    </div>
+    <p class="cutoff" data-cutoff="2">Viewer cutoff τ = </p>
+  </header>
+  <main>
+    <div class="post">
+      <header><h2>Plot reveal <span class="detail">· e(d) = 3</span></h2></header>
+      <p id="reveal"></p>
+    </div>
+    <div class="post">
+      <header><h2>Recap <span class="detail">· e(d) = 2</span></h2></header>
+      <p id="recap">The mechanic opens the cargo bay, and Mira confronts the thief waiting inside.</p>
+    </div>
+    <div class="post">
+      <header><h2>Reaction</h2></header>
+      <p id="reaction">The score sounded beautiful and the music was great throughout the episode.</p>
+    </div>
+    <div class="post">
+      <header><h2>Out-of-vocabulary passage</h2></header>
+      <p id="unknown" lang="zh-Hant">週末愉快！這裡是讀劇小組的留言區，歡迎大家分享今天的閱讀體驗，也記得先在個人設定更新自己的觀看進度。</p>
+    </div>
+  </main>
+</body>
+</html>
